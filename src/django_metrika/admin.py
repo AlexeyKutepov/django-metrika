@@ -15,7 +15,9 @@ class DailyCountAdmin(admin.ModelAdmin):
     actions = None
 
     def has_view_permission(self, request, obj=None):
-        return request.user.has_perm("django_metrika.view_dailycount")
+        # A custom AdminSite can have a broader admission policy than Django's.
+        user = request.user
+        return user.is_active and user.is_staff and user.has_perm("django_metrika.view_dailycount")
 
     def has_module_permission(self, request):
         return self.has_view_permission(request)

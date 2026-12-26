@@ -78,6 +78,37 @@ class DashboardTests(TestCase):
             self.assertEqual(sum(r["count"] for r in group["rows"]), 20)
         self.assertEqual(DailyCount.objects.count(), 5)
 
+    def test_custom_site_cannot_expose_report_to_nonstaff_with_permission(self):
+        from .admin_urls import custom_site
+
+        self.member.user_permissions.set(self.viewer.user_permissions.all())
+        self.client.force_login(self.member)
+        url = reverse("custom:django_metrika_dailycount_changelist")
+        with patch.object(custom_site, "has_permission", return_value=True):
+            self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_report_is_private_and_revocation_applies_on_next_request(self):
+        self.client.force_login(self.viewer)
+        response = self.client.get(self.url)
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertIn("private", response.headers["Cache-Control"])
+        self.viewer.user_permissions.clear()
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.head(self.url).status_code, 403)
+
+    def test_route_labels_are_escaped(self):
+        DailyCount.objects.create(
+            day=date(2026, 1, 8),
+            route="<example>",
+            method="GET",
+            status=200,
+            content_type="text/html",
+        )
+        self.client.force_login(self.viewer)
+        response = self.client.get(self.url)
+        self.assertContains(response, "&lt;example&gt;")
+        self.assertNotContains(response, "<example>")
+
     def test_filters_apply_to_all_sections(self):
         self.client.force_login(self.viewer)
         response = self.client.get(

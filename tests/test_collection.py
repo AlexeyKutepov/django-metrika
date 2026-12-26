@@ -21,6 +21,10 @@ def broken(request, response):
     raise ValueError("private query: " + request.GET["token"])
 
 
+def choice(request, response):
+    return request.COOKIES.get("choice")
+
+
 class ConfigurationTests(SimpleTestCase):
     def test_invalid_configuration_fails_check(self):
         for invalid in (
@@ -74,6 +78,12 @@ class CollectionTests(TestCase):
             result = self.client.get("/items/?token=private")
         self.assertEqual(result.status_code, 200)
         self.assertNotIn("private", str(logs.output))
+
+    @override_settings(DJANGO_METRIKA=PAGES | {"POLICY": "tests.test_collection.choice"})
+    def test_truthy_cookie_value_is_not_explicit_policy_approval(self):
+        self.client.cookies["choice"] = "declined"
+        with self.assertNumQueries(0):
+            self.assertEqual(self.client.get("/items/").status_code, 200)
 
     def test_storage_error_preserves_response(self):
         with (

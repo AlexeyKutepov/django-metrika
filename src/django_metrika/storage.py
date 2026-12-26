@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from dataclasses import asdict
 
 from django.db import IntegrityError, router, transaction
@@ -12,12 +13,14 @@ def increment(key: CounterKey):
     counts = DailyCount.objects.using(using)
     fields = asdict(key)
     existing = counts.filter(**fields)
-    # Protect a caller's outer transaction if collecting metrics fails.
-    with transaction.atomic(using=using):
+    # A single UPDATE is already atomic in autocommit. Use a savepoint only
+    # when we must protect an enclosing transaction from a failed statement.
+    autocommit = transaction.get_autocommit(using)
+    with nullcontext() if autocommit else transaction.atomic(using=using):
         if existing.update(count=F("count") + 1):
             return
         try:
-            with transaction.atomic(using=using):
+            with nullcontext() if autocommit else transaction.atomic(using=using):
                 counts.create(**fields)
         except IntegrityError:
             # Another writer may have created this key between UPDATE and INSERT.
