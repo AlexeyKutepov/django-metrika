@@ -1,0 +1,108 @@
+.metrika {
+    max-width: 76rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--body-fg);
+}
+.metrika :is(summary, a, input, select, button):focus-visible {
+    outline: 2px solid var(--link-fg);
+    outline-offset: 3px;
+}
+.metrika-filter {
+    background: var(--darkened-bg);
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(9rem, 1fr)) minmax(8rem, 1.4fr) repeat(2, minmax(6rem, .7fr)) minmax(8rem, 1.2fr) auto;
+    align-items: end;
+    gap: .75rem;
+}
+.metrika-filter > .errorlist { grid-column: 1 / -1; }
+.metrika-field label { display: block; margin-bottom: .35rem; }
+.metrika-field :is(input, select), .metrika-filter .button {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 2.25rem;
+    margin: 0;
+    padding: .35rem .5rem;
+    font: inherit;
+}
+.metrika-field input {
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    color: var(--body-fg);
+    background: var(--body-bg);
+}
+.metrika-filter .button { padding-inline: 1rem; }
+.metrika-presets, .metrika-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem 1.25rem;
+    margin: .75rem 0 1.25rem;
+    align-items: baseline;
+}
+.metrika-presets a, .metrika summary { text-underline-offset: .2em; text-decoration: underline; }
+.metrika-presets span, .metrika-note { color: var(--body-quiet-color); font-size: .8125rem; }
+.metrika-presets span { margin-inline-start: auto; }
+.metrika-notice { padding: .8rem 1rem; background: var(--darkened-bg); }
+.metrika section { margin-top: 2rem; min-width: 0; }
+.metrika h2 { font-weight: 600; font-size: 1.125rem; color: var(--body-loud-color); margin: 0 0 .75rem; }
+.metrika-legend i { display: inline-block; height: .75rem; width: .75rem; margin-inline-end: .3rem; }
+.metrika-legend strong { color: var(--body-loud-color); }
+.metrika-now { fill: var(--link-fg); background: var(--link-fg); }
+.metrika-before { fill: #a87434; background: #a87434; }
+.metrika-track { fill: var(--hairline-color); }
+.metrika-plot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .5rem;
+    color: var(--body-quiet-color);
+    font-size: .8125rem;
+    margin-bottom: 1.25rem;
+}
+.metrika-axis, .metrika-dates { display: flex; justify-content: space-between; }
+.metrika-axis { flex-direction: column; text-align: right; }
+.metrika-plot svg {
+    border-block: 1px solid var(--border-color);
+    background: var(--darkened-bg);
+}
+.metrika-plot rect:hover { fill: var(--body-loud-color); }
+.metrika-dates { grid-column: 2; }
+.metrika-dates span { flex: 1; text-align: center; }
+.metrika-endpoints span { flex: none; }
+.metrika summary { cursor: pointer; color: var(--link-fg); width: fit-content; }
+.metrika summary:hover { color: var(--link-hover-color); }
+.metrika details[open] summary { margin-bottom: .75rem; }
+.metrika details { overflow: auto; padding: .4rem; margin: -.4rem; }
+.metrika-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+    column-gap: 2rem;
+}
+.metrika table { width: 100%; }
+.metrika tbody th { overflow-wrap: anywhere; font-weight: 500; }
+.metrika tr:hover { background: var(--darkened-bg); }
+.metrika .metrika-number { text-align: end; white-space: nowrap; }
+.metrika-groups table { table-layout: fixed; }
+.metrika-groups th:nth-child(2) { width: 6rem; }
+.metrika-groups th:last-child { width: 34%; }
+.metrika-groups td svg { width: calc(100% - 4.5rem); margin-inline-end: .5rem; vertical-align: middle; }
+.metrika .metrika-config { margin-top: 2rem; padding-block: 1rem; border-top: 1px solid var(--border-color); }
+.metrika-config dd { margin: .25rem 0 .75rem; overflow-wrap: anywhere; }
+@media (max-width: 1400px) {
+    .metrika-filter { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .metrika-field:nth-child(3) { grid-column: span 2; }
+}
+@media (max-width: 860px) {
+    .metrika-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .75rem; }
+    .metrika-field:nth-child(3), .metrika-field:nth-child(6), .metrika-filter .button { grid-column: 1 / -1; }
+    .metrika-presets span { margin-inline-start: 0; }
+    .metrika-field :is(input, select), .metrika-filter .button { height: 2.75rem; }
+    .metrika-dates { font-size: .72rem; }
+}
+@media (max-width: 480px) {
+    .metrika-groups th:nth-child(2) { width: 4.5rem; }
+    .metrika-groups th:last-child { width: 26%; }
+    .metrika-groups td svg { display: block; margin: 0 0 .25rem; width: 100%; }
+    .metrika-filter { gap: .6rem; }
+    .metrika-plot { gap: .25rem; }
+}

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-metrika"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "Server-side HTTP response counters and reports for Django"
 readme = "README.md"
 requires-python = ">=3.10"

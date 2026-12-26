@@ -50,10 +50,13 @@ jobs:
           python -m django check
           python -m django makemigrations --check --dry-run
           python -m django test tests
+          python -m django test tests.test_admin --settings=tests.admin_settings
       - name: Test PostgreSQL and concurrent writers
         env:
           PGDATABASE: postgres
           PGUSER: postgres
           PGHOST: 127.0.0.1
           PGPASSWORD: local-ci
-        run: python -m django test tests
+        run: |
+          python -m django test tests
+          python -m django test tests.test_admin --settings=tests.admin_settings

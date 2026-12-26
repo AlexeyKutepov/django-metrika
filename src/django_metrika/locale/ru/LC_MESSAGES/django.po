@@ -1,0 +1,108 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Response statistics"
+msgstr "Статистика ответов"
+
+msgid "Routes"
+msgstr "Маршруты"
+
+msgid "Status codes"
+msgstr "Коды состояния"
+
+msgid "Methods"
+msgstr "Методы"
+
+msgid "Content types"
+msgstr "Типы содержимого"
+
+msgid "From"
+msgstr "С"
+
+msgid "Through"
+msgstr "По"
+
+msgid "Route"
+msgstr "Маршрут"
+
+msgid "Method"
+msgstr "Метод"
+
+msgid "Status"
+msgstr "Статус"
+
+msgid "Content type"
+msgstr "Тип содержимого"
+
+msgid "All"
+msgstr "Все"
+
+msgid "Select an ordered date range ending today or earlier."
+msgstr "Дата начала должна быть не позже даты окончания. Будущие даты недоступны."
+
+msgid "Select up to 366 days."
+msgstr "Выберите период не более 366 дней."
+
+msgid "The previous period falls outside the date range."
+msgstr "Предыдущий период выходит за границы допустимых дат."
+
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "Last 7 days"
+msgstr "За 7 дней"
+
+msgid "Last 30 days"
+msgstr "За 30 дней"
+
+msgid "Collection is off. Saved statistics are still available."
+msgstr "Сбор выключен. Сохранённая статистика доступна для просмотра."
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "Reset filters"
+msgstr "Сбросить фильтры"
+
+msgid "Dates include both endpoints (UTC)."
+msgstr "Обе даты входят в период. Время по UTC."
+
+msgid "Today is still in progress. The previous period covers full days."
+msgstr "Текущий день ещё не завершён. В предыдущем периоде учтены полные дни."
+
+msgid "No responses recorded for these filters. Try another date range or check the collection rules."
+msgstr "По заданным фильтрам нет данных. Выберите другой период или проверьте правила сбора."
+
+msgid "Responses by day"
+msgstr "Ответы по дням"
+
+msgctxt "period comparison"
+msgid "Change"
+msgstr "Изменение"
+
+msgid "Daily values"
+msgstr "Таблица по дням"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Responses"
+msgstr "Ответы"
+
+msgid "Previous date"
+msgstr "Предыдущий период"
+
+msgid "A dash means no data was recorded. Counts include repeat requests, not unique visitors."
+msgstr "Прочерк означает отсутствие данных. Считаются ответы, включая повторные запросы, а не уникальные посетители."
+
+msgid "Share"
+msgstr "Доля"
+
+msgid "Current collection rules"
+msgstr "Действующие правила сбора"
+
+msgid "Rules may have changed during the selected period. Percentages only reflect recorded responses."
+msgstr "В выбранный период правила могли меняться. Доли рассчитаны только по учтённым ответам."

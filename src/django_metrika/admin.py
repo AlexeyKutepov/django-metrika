@@ -1,0 +1,60 @@
+from django.contrib import admin
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponseNotAllowed
+from django.template.response import TemplateResponse
+from django.urls import path
+from django.utils.translation import gettext_lazy as _
+
+from .conf import get_config
+from .dashboard import ReportFilters, report_data
+from .models import DailyCount
+from .rules import utc_day
+
+
+@admin.register(DailyCount)
+class DailyCountAdmin(admin.ModelAdmin):
+    actions = None
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.has_perm("django_metrika.view_dailycount")
+
+    def has_module_permission(self, request):
+        return self.has_view_permission(request)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_urls(self):
+        # Expose only the report, never the default row-level admin URLs.
+        view = self.admin_site.admin_view(self.changelist_view)
+        view.is_metrika_report = True
+        return [path("", view, name="django_metrika_dailycount_changelist")]
+
+    def changelist_view(self, request, extra_context=None):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        if request.method not in ("GET", "HEAD"):
+            return HttpResponseNotAllowed(["GET", "HEAD"])
+        config = get_config()
+        filters = ReportFilters(request.GET, utc_day(), config)
+        request.current_app = self.admin_site.name
+        context = {
+            **self.admin_site.each_context(request),
+            "title": _("Response statistics"),
+            "opts": self.opts,
+            "filters": filters,
+            "enabled": config.enabled,
+            "rules": {
+                name: sorted(getattr(config, name))
+                for name in ("routes", "methods", "statuses", "content_types")
+            },
+            "report": report_data(filters) if filters.is_valid() else None,
+            **(extra_context or {}),
+        }
+        return TemplateResponse(request, "django_metrika/report.html", context)

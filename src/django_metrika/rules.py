@@ -23,6 +23,7 @@ def response_key(config: Config, request, response) -> CounterKey | None:
         response.streaming
         or not match
         or not match.url_name
+        or getattr(match.func, "is_metrika_report", False)
         or match.view_name not in config.routes
         or request.method not in config.methods
         or response.status_code not in config.statuses

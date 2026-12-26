@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 from .conf import METHOD_LENGTH, MIME_LENGTH, ROUTE_LENGTH
 
@@ -12,6 +13,7 @@ class DailyCount(models.Model):
     count = models.PositiveBigIntegerField(default=1)
 
     class Meta:
+        verbose_name_plural = _("Response statistics")
         default_permissions = ("view",)
         constraints = (
             models.UniqueConstraint(
