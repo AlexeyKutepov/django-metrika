@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "django-metrika"
+version = "0.1.0a1"
+description = "Server-side HTTP response counters and reports for Django"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["Django>=5.2,<6.1"]
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Repository = "https://github.com/AlexeyKutepov/django-metrika"
+Issues = "https://github.com/AlexeyKutepov/django-metrika/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/django_metrika"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["**/migrations/"]
+
+[tool.ruff.lint]
+extend-select = ["I", "UP"]
