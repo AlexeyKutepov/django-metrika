@@ -8,11 +8,11 @@ web
 
 ## Users
 
-Django developers install a reusable library. Staff with permission to view statistics use Django Admin to compare response counts, find busy routes and inspect HTTP status codes.
+Django developers install a reusable library. Staff with permission to view statistics use Django Admin to compare traffic, find busy routes and inspect HTTP status codes.
 
 ## Product Purpose
 
-Show how often Django serves selected responses without a client script or a per-visitor event log. Counts refer to responses, not people or sessions.
+Measure traffic on selected Django routes without a client script or a per-visitor event log. Repeat requests count separately.
 
 ## Capabilities and Constraints
 

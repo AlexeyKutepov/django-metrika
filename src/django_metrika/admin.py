@@ -3,7 +3,6 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseNotAllowed
 from django.template.response import TemplateResponse
 from django.urls import path
-from django.utils.translation import gettext_lazy as _
 
 from .conf import get_config
 from .dashboard import ReportFilters, report_data
@@ -46,7 +45,7 @@ class DailyCountAdmin(admin.ModelAdmin):
         request.current_app = self.admin_site.name
         context = {
             **self.admin_site.each_context(request),
-            "title": _("Response statistics"),
+            "title": self.opts.verbose_name_plural,
             "opts": self.opts,
             "filters": filters,
             "enabled": config.enabled,

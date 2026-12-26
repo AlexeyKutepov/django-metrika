@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 @sync_and_async_middleware
-def CountResponsesMiddleware(get_response):
+def TrafficMiddleware(get_response):
     config = get_config()
     if not config.enabled:
         raise MiddlewareNotUsed
@@ -24,7 +24,7 @@ def CountResponsesMiddleware(get_response):
                 increment(key)
         except Exception as exc:  # noqa: BLE001 - a custom policy may raise any exception
             # Policy and database exceptions can contain private request data.
-            logger.warning("Skipped HTTP response counter (%s)", type(exc).__name__)
+            logger.warning("Skipped traffic counter (%s)", type(exc).__name__)
 
     if iscoroutinefunction(get_response):
         record_async = sync_to_async(record, thread_sensitive=True)
@@ -42,3 +42,7 @@ def CountResponsesMiddleware(get_response):
             return response
 
     return middleware
+
+
+# Keep existing settings from the first two alpha versions working.
+CountResponsesMiddleware = TrafficMiddleware

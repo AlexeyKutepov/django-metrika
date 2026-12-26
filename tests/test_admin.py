@@ -68,14 +68,17 @@ class DashboardTests(TestCase):
         self.assertContains(self.client.get(reverse("admin:index")), self.url)
         response = self.client.get(self.url)
         report = response.context["report"]
-        self.assertEqual((report["total"], report["before"], report["change"]), (20, 8, 150))
+        self.assertEqual(report["total"], 20)
+        self.assertEqual([row["date"].day for row in report["days"]], list(range(8, 15)))
+        self.assertContains(response, '<svg width="100%" height="180">', count=7)
+        self.assertNotContains(response, "2026-01-01")
         self.assertIsNone(report["days"][2]["current"])
         self.assertEqual(report["groups"][0]["rows"][0], {"key": "list", "count": 17, "share": 85})
         for group in report["groups"]:
             self.assertEqual(sum(r["count"] for r in group["rows"]), 20)
         self.assertEqual(DailyCount.objects.count(), 5)
 
-    def test_filters_apply_to_all_sections_and_comparison(self):
+    def test_filters_apply_to_all_sections(self):
         self.client.force_login(self.viewer)
         response = self.client.get(
             self.url,
@@ -89,7 +92,7 @@ class DashboardTests(TestCase):
             },
         )
         report = response.context["report"]
-        self.assertEqual((report["total"], report["before"]), (12, 8))
+        self.assertEqual(report["total"], 12)
         for group in report["groups"]:
             self.assertEqual(group["rows"][0]["share"], 100)
         self.assertContains(response, "route=list")
@@ -106,11 +109,15 @@ class DashboardTests(TestCase):
             result = self.client.get(self.url, params)
             self.assertIsNone(result.context["report"])
             self.assertTrue(result.context["filters"].errors)
-        self.assertContains(self.client.get(self.url, {"status": 404}), "No responses recorded")
+        self.assertContains(self.client.get(self.url, {"status": 404}), "No traffic recorded")
         with override("ru"):
-            self.assertContains(self.client.get(self.url), "Изменение:")
+            self.assertContains(self.client.get(reverse("admin:index")), "Посещаемость")
+            overview = self.client.get(self.url)
+            self.assertContains(overview, "Всего за период:")
+            self.assertContains(overview, "Посещаемость по дням")
+            self.assertContains(overview, ">Посещаемость</th>", count=5)
             response = self.client.get(self.url, {"start": "2026-01-15", "end": "2026-01-15"})
-            self.assertContains(response, "Статистика ответов")
+            self.assertContains(response, "Посещаемость")
             self.assertContains(response, "Текущий день")
             report = response.context["report"]
             self.assertEqual(report["total"], 7)

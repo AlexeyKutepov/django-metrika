@@ -29,45 +29,27 @@
   </div>
   {% if report %}
     {% if report.partial %}
-      <p class="metrika-notice">{% translate "Today is still in progress. The previous period covers full days." %}</p>
+      <p class="metrika-notice">{% translate "Today is still in progress." %}</p>
     {% endif %}
     {% if not report.total %}
-      <p class="metrika-notice">{% translate "No responses recorded for these filters. Try another date range or check the collection rules." %}</p>
-    {% endif %}
-    {% if report.total or report.before %}
+      <p class="metrika-notice">{% translate "No traffic recorded for these filters. Try another date range or check the collection rules." %}</p>
+    {% else %}
       <section aria-labelledby="metrika-daily">
-        <h2 id="metrika-daily">{% translate "Responses by day" %}</h2>
-        <div class="metrika-legend">
-          <span>
-            <i class="metrika-now"></i>
-            {{ report.start|date:"SHORT_DATE_FORMAT" }} – {{ report.end|date:"SHORT_DATE_FORMAT" }}:
-            <strong>{{ report.total|default:"—" }}</strong>
-          </span>
-          <span>
-            <i class="metrika-before"></i>
-            {{ report.previous_start|date:"SHORT_DATE_FORMAT" }} – {{ report.previous_end|date:"SHORT_DATE_FORMAT" }}:
-            <strong>{{ report.before|default:"—" }}</strong>
-          </span>
-          {% if report.change != None %}
-            <span>{% translate "Change" context "period comparison" %}: <strong>{% if report.change > 0 %}+{% endif %}{{ report.change|floatformat:1 }}%</strong></span>
-          {% endif %}
+        <div class="metrika-heading">
+          <h2 id="metrika-daily">{% translate "Daily traffic" %}</h2>
+          <span>{% translate "Period total" %}: <strong>{{ report.total }}</strong></span>
         </div>
         <div class="metrika-plot" aria-hidden="true" dir="ltr">
           <div class="metrika-axis"><span>{{ report.peak }}</span><span>0</span></div>
-          <svg width="100%" height="180" viewBox="0 0 {{ report.chart_width|unlocalize }} 100" preserveAspectRatio="none">
-            {% localize off %}
-              {% for day in report.days %}
-                <g transform="translate({{ day.x }} 100) scale(1 -1)">
-                  <rect x="1" width="3.7" height="{{ day.height }}" class="metrika-now">
-                    <title>{{ day.date|date:"Y-m-d" }}: {{ day.current }}</title>
-                  </rect>
-                  <rect x="5.3" width="3.7" height="{{ day.prior_height }}" class="metrika-before">
-                    <title>{{ day.previous_date|date:"Y-m-d" }}: {{ day.prior }}</title>
-                  </rect>
-                </g>
-              {% endfor %}
-            {% endlocalize %}
-          </svg>
+          <div class="metrika-bars">
+            {% for day in report.days %}
+              <div title="{{ day.date|date:'Y-m-d' }}: {{ day.current|default_if_none:'—' }}">
+                <svg width="100%" height="180">
+                  <rect width="100%" height="{{ day.height|unlocalize }}%" class="metrika-now"/>
+                </svg>
+              </div>
+            {% endfor %}
+          </div>
           <div class="metrika-dates{% if report.days|length > 7 %} metrika-endpoints{% endif %}">
             {% if report.days|length <= 7 %}
               {% for day in report.days %}<span>{{ day.date|date:"d.m" }}</span>{% endfor %}
@@ -83,9 +65,7 @@
             <thead>
               <tr>
                 <th scope="col">{% translate "Date" %}</th>
-                <th scope="col" class="metrika-number">{% translate "Responses" %}</th>
-                <th scope="col">{% translate "Previous date" %}</th>
-                <th scope="col" class="metrika-number">{% translate "Responses" %}</th>
+                <th scope="col" class="metrika-number">{% translate "Traffic" %}</th>
               </tr>
             </thead>
             <tbody>
@@ -93,14 +73,12 @@
                 <tr>
                   <th scope="row">{{ day.date|date:"SHORT_DATE_FORMAT" }}</th>
                   <td class="metrika-number">{{ day.current|default_if_none:"—" }}</td>
-                  <td>{{ day.previous_date|date:"SHORT_DATE_FORMAT" }}</td>
-                  <td class="metrika-number">{{ day.prior|default_if_none:"—" }}</td>
                 </tr>
               {% endfor %}
             </tbody>
           </table>
         </details>
-        <p class="metrika-note">{% translate "A dash means no data was recorded. Counts include repeat requests, not unique visitors." %}</p>
+        <p class="metrika-note">{% translate "Repeat requests count separately. A dash means no data was recorded." %}</p>
       </section>
     {% endif %}
     <div class="metrika-groups">
@@ -111,7 +89,7 @@
             <thead>
               <tr>
                 <th scope="col">{{ group.column }}</th>
-                <th scope="col" class="metrika-number">{% translate "Responses" %}</th>
+                <th scope="col" class="metrika-number">{% translate "Traffic" %}</th>
                 <th scope="col" class="metrika-number">{% translate "Share" %}</th>
               </tr>
             </thead>
@@ -137,7 +115,7 @@
   {% endif %}
   <details class="metrika-config">
     <summary>{% translate "Current collection rules" %}</summary>
-    <p>{% translate "Rules may have changed during the selected period. Percentages only reflect recorded responses." %}</p>
+    <p>{% translate "Rules may have changed during the selected period. Percentages only reflect recorded traffic." %}</p>
     <dl>
       <dt>{% translate "Routes" %}</dt><dd>{{ rules.routes|join:", "|default:"—" }}</dd>
       <dt>{% translate "Methods" %}</dt><dd>{{ rules.methods|join:", "|default:"—" }}</dd>

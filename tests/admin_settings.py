@@ -18,7 +18,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
-    "django_metrika.middleware.CountResponsesMiddleware",
+    "django_metrika.middleware.TrafficMiddleware",
 ]
 TEMPLATES = [
     {

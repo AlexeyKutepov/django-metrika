@@ -1,1 +1,1 @@
-"""Server-side HTTP response counters for Django."""
+"""Server-side traffic statistics for Django."""

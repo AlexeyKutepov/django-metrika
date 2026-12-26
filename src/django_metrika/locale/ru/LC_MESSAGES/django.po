@@ -4,8 +4,8 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-msgid "Response statistics"
-msgstr "Статистика ответов"
+msgid "Traffic"
+msgstr "Посещаемость"
 
 msgid "Routes"
 msgstr "Маршруты"
@@ -46,9 +46,6 @@ msgstr "Дата начала должна быть не позже даты о�
 msgid "Select up to 366 days."
 msgstr "Выберите период не более 366 дней."
 
-msgid "The previous period falls outside the date range."
-msgstr "Предыдущий период выходит за границы допустимых дат."
-
 msgid "Today"
 msgstr "Сегодня"
 
@@ -70,18 +67,17 @@ msgstr "Сбросить фильтры"
 msgid "Dates include both endpoints (UTC)."
 msgstr "Обе даты входят в период. Время по UTC."
 
-msgid "Today is still in progress. The previous period covers full days."
-msgstr "Текущий день ещё не завершён. В предыдущем периоде учтены полные дни."
+msgid "Today is still in progress."
+msgstr "Текущий день ещё не завершён."
 
-msgid "No responses recorded for these filters. Try another date range or check the collection rules."
+msgid "No traffic recorded for these filters. Try another date range or check the collection rules."
 msgstr "По заданным фильтрам нет данных. Выберите другой период или проверьте правила сбора."
 
-msgid "Responses by day"
-msgstr "Ответы по дням"
+msgid "Daily traffic"
+msgstr "Посещаемость по дням"
 
-msgctxt "period comparison"
-msgid "Change"
-msgstr "Изменение"
+msgid "Period total"
+msgstr "Всего за период"
 
 msgid "Daily values"
 msgstr "Таблица по дням"
@@ -89,14 +85,8 @@ msgstr "Таблица по дням"
 msgid "Date"
 msgstr "Дата"
 
-msgid "Responses"
-msgstr "Ответы"
-
-msgid "Previous date"
-msgstr "Предыдущий период"
-
-msgid "A dash means no data was recorded. Counts include repeat requests, not unique visitors."
-msgstr "Прочерк означает отсутствие данных. Считаются ответы, включая повторные запросы, а не уникальные посетители."
+msgid "Repeat requests count separately. A dash means no data was recorded."
+msgstr "Повторные открытия учитываются отдельно. Прочерк означает отсутствие данных."
 
 msgid "Share"
 msgstr "Доля"
@@ -104,5 +94,5 @@ msgstr "Доля"
 msgid "Current collection rules"
 msgstr "Действующие правила сбора"
 
-msgid "Rules may have changed during the selected period. Percentages only reflect recorded responses."
-msgstr "В выбранный период правила могли меняться. Доли рассчитаны только по учтённым ответам."
+msgid "Rules may have changed during the selected period. Percentages only reflect recorded traffic."
+msgstr "В выбранный период правила могли меняться. Доли рассчитаны только по учтённой посещаемости."

@@ -13,7 +13,8 @@ class DailyCount(models.Model):
     count = models.PositiveBigIntegerField(default=1)
 
     class Meta:
-        verbose_name_plural = _("Response statistics")
+        verbose_name = _("Traffic")
+        verbose_name_plural = _("Traffic")
         default_permissions = ("view",)
         constraints = (
             models.UniqueConstraint(

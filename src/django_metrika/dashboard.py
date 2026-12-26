@@ -1,6 +1,6 @@
 """Filters and presentation data for the admin report."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from django import forms
@@ -59,8 +59,6 @@ class ReportFilters(forms.Form):
                 )
             if (end - start).days >= 366:
                 raise forms.ValidationError(_("Select up to 366 days."))
-            if start - date.min < end - start + DAY:
-                raise forms.ValidationError(_("The previous period falls outside the date range."))
         return data
 
     def presets(self):
@@ -76,30 +74,23 @@ def report_data(filters):
     data = filters.cleaned_data
     start, end = data["start"], data["end"] + DAY
     length = (end - start).days
-    previous = start - length * DAY
     selected = {name: [data[field]] for field, name in FILTER_NAMES.items() if data[field]}
-    series = reports.totals(start=previous, end=end, **selected)
+    series = reports.totals(start=start, end=end, **selected)
     counts = {row["day"]: row["total"] for row in series}
     peak = max(counts.values(), default=0) or 1
     days = []
     for i in range(length):
         current_day = start + i * DAY
-        prior_day = previous + i * DAY
-        current, prior = counts.get(current_day), counts.get(prior_day)
+        current = counts.get(current_day)
         days.append(
             {
                 "date": current_day,
-                "previous_date": prior_day,
                 "current": current,
-                "prior": prior,
                 "height": round(100 * (current or 0) / peak, 3),
-                "prior_height": round(100 * (prior or 0) / peak, 3),
-                "x": i * 10,
             }
         )
 
-    total = sum(row["current"] or 0 for row in days)
-    before = sum(row["prior"] or 0 for row in days)
+    total = sum(counts.values())
     groups = []
     if total:
         for field, label in BREAKDOWNS:
@@ -126,13 +117,8 @@ def report_data(filters):
         "start": start,
         "end": end - DAY,
         "partial": end - DAY == filters.today,
-        "previous_start": previous,
-        "previous_end": start - DAY,
         "days": days,
-        "chart_width": length * 10,
         "peak": peak,
         "total": total,
-        "before": before,
-        "change": 100 * (total - before) / before if before and total else None,
         "groups": groups,
     }

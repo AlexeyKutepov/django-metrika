@@ -33,7 +33,7 @@
     background: var(--body-bg);
 }
 .metrika-filter .button { padding-inline: 1rem; }
-.metrika-presets, .metrika-legend {
+.metrika-presets, .metrika-heading {
     display: flex;
     flex-wrap: wrap;
     gap: .6rem 1.25rem;
@@ -46,10 +46,9 @@
 .metrika-notice { padding: .8rem 1rem; background: var(--darkened-bg); }
 .metrika section { margin-top: 2rem; min-width: 0; }
 .metrika h2 { font-weight: 600; font-size: 1.125rem; color: var(--body-loud-color); margin: 0 0 .75rem; }
-.metrika-legend i { display: inline-block; height: .75rem; width: .75rem; margin-inline-end: .3rem; }
-.metrika-legend strong { color: var(--body-loud-color); }
-.metrika-now { fill: var(--link-fg); background: var(--link-fg); }
-.metrika-before { fill: #a87434; background: #a87434; }
+.metrika-heading { justify-content: space-between; margin-bottom: .75rem; }
+.metrika-heading h2 { margin: 0; }
+.metrika-now { fill: var(--link-fg); }
 .metrika-track { fill: var(--hairline-color); }
 .metrika-plot {
     display: grid;
@@ -61,11 +60,14 @@
 }
 .metrika-axis, .metrika-dates { display: flex; justify-content: space-between; }
 .metrika-axis { flex-direction: column; text-align: right; }
-.metrika-plot svg {
+.metrika-bars {
+    display: flex;
     border-block: 1px solid var(--border-color);
     background: var(--darkened-bg);
 }
-.metrika-plot rect:hover { fill: var(--body-loud-color); }
+.metrika-bars > div { flex: 1; min-width: 0; }
+.metrika-bars svg { display: block; width: 72%; max-width: 5rem; margin: auto; transform: scaleY(-1); }
+.metrika-bars div:hover rect { fill: var(--link-hover-color); }
 .metrika-dates { grid-column: 2; }
 .metrika-dates span { flex: 1; text-align: center; }
 .metrika-endpoints span { flex: none; }
@@ -83,7 +85,7 @@
 .metrika tr:hover { background: var(--darkened-bg); }
 .metrika .metrika-number { text-align: end; white-space: nowrap; }
 .metrika-groups table { table-layout: fixed; }
-.metrika-groups th:nth-child(2) { width: 6rem; }
+.metrika-groups th:nth-child(2) { width: 7.5rem; }
 .metrika-groups th:last-child { width: 34%; }
 .metrika-groups td svg { width: calc(100% - 4.5rem); margin-inline-end: .5rem; vertical-align: middle; }
 .metrika .metrika-config { margin-top: 2rem; padding-block: 1rem; border-top: 1px solid var(--border-color); }
@@ -100,8 +102,9 @@
     .metrika-dates { font-size: .72rem; }
 }
 @media (max-width: 480px) {
-    .metrika-groups th:nth-child(2) { width: 4.5rem; }
-    .metrika-groups th:last-child { width: 26%; }
+    .metrika-groups th:nth-child(2) { width: 6.75rem; }
+    .metrika-groups th:last-child { width: 21%; }
+    .metrika-groups thead th { letter-spacing: 0; padding-inline: .25rem; }
     .metrika-groups td svg { display: block; margin: 0 0 .25rem; width: 100%; }
     .metrika-filter { gap: .6rem; }
     .metrika-plot { gap: .25rem; }
