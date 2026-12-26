@@ -1,0 +1,13 @@
+# Security policy
+
+The latest alpha is the supported development version. Include the package, Python, Django and database versions in reports. Provide a minimal example using synthetic data, expected behavior and observed impact.
+
+Use [GitHub private reporting](https://github.com/AlexeyKutepov/django-metrika/security/advisories/new) if available. If unavailable, open an issue asking for a private contact channel without including sensitive details. Do not send live credentials, cookies, database dumps or visitor data.
+
+## Access and data boundaries
+
+- The admin page requires an active staff account, permission from the configured `AdminSite`, and `django_metrika.view_dailycount`. It is read-only and not publicly cacheable.
+- The permission covers **all** aggregates in the selected database. This package has no tenant column. Separate databases via Django routers when independent visibility is required.
+- `reports.totals()` is an internal Python API. Enforce authorization before exposing its output in another view, task or export.
+- Keep route names static and non-sensitive. Only configured dimensions are stored. No access logs are imported. The host application's logging, backups, consent rules and pruning schedule are managed separately.
+- A custom `POLICY` is trusted application code and receives live Django objects. Do not import a policy from request input. Only the boolean `True` authorizes counting.

@@ -114,6 +114,8 @@ python -m django test tests.test_admin --settings=tests.admin_settings
 
 - [Архитектура и конфигурация](docs/architecture.md) — границы компонентов, пример API, правила сбора, хранение и расширения.
 - [План разработки](docs/plan.md) — этапы, тестовые проекты и критерии выпуска.
+- [Нагрузочные тесты](docs/performance.md) — методика, результаты и ограничения SQLite и PostgreSQL.
+- [Политика безопасности](SECURITY.md) и [подготовка дистрибутива](docs/release.md).
 
 ## Лицензия
 
