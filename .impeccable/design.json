@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-26T09:49:47Z",
+  "title": "Design System: django-metrika",
+  "extensions": {
+    "colorMeta": {
+      "blue": {"role":"primary","displayName":"Admin blue","tonalRamp":["oklch(15% .025 231)","oklch(26% .045 231)","oklch(38% .058 231)","oklch(49% .069 231)","oklch(61% .07 231)","oklch(72% .062 231)","oklch(84% .04 231)","oklch(95% .014 231)"]},
+      "navy": {"role":"primary","displayName":"Breadcrumb navy","tonalRamp":["oklch(15% .02 231)","oklch(26% .037 231)","oklch(38% .052 231)","oklch(49% .06 231)","oklch(61% .06 231)","oklch(72% .05 231)","oklch(84% .035 231)","oklch(95% .012 231)"]},
+      "link": {"role":"primary","displayName":"Guide link blue","tonalRamp":["oklch(15% .025 230)","oklch(26% .048 230)","oklch(38% .071 230)","oklch(49% .083 230)","oklch(61% .082 230)","oklch(72% .068 230)","oklch(84% .045 230)","oklch(95% .016 230)"]},
+      "gold": {"role":"secondary","displayName":"Django gold","tonalRamp":["oklch(15% .024 99)","oklch(26% .047 99)","oklch(38% .071 99)","oklch(49% .094 99)","oklch(61% .12 99)","oklch(72% .14 99)","oklch(84% .148 99)","oklch(95% .046 99)"]},
+      "ink": {"role":"neutral","displayName":"Blue ink","tonalRamp":["oklch(15% .021 229)","oklch(26% .04 229)","oklch(38% .043 229)","oklch(49% .046 229)","oklch(61% .044 229)","oklch(72% .037 229)","oklch(84% .025 229)","oklch(95% .01 229)"]},
+      "quiet": {"role":"neutral","displayName":"Muted slate","tonalRamp":["oklch(15% .012 232)","oklch(26% .025 232)","oklch(38% .034 232)","oklch(49% .041 232)","oklch(61% .04 232)","oklch(72% .033 232)","oklch(84% .022 232)","oklch(95% .009 232)"]},
+      "line": {"role":"neutral","displayName":"Blue-gray rule","tonalRamp":["oklch(15% .008 226)","oklch(26% .015 226)","oklch(38% .02 226)","oklch(49% .025 226)","oklch(61% .028 226)","oklch(72% .025 226)","oklch(84% .021 226)","oklch(95% .008 226)"]},
+      "paper": {"role":"neutral","displayName":"Pale paper","tonalRamp":["oklch(15% .005 223)","oklch(26% .009 223)","oklch(38% .012 223)","oklch(49% .015 223)","oklch(61% .016 223)","oklch(72% .014 223)","oklch(84% .011 223)","oklch(95% .006 223)"]},
+      "white": {"role":"neutral","displayName":"White","tonalRamp":["oklch(15% 0 0)","oklch(26% 0 0)","oklch(38% 0 0)","oklch(49% 0 0)","oklch(61% 0 0)","oklch(72% 0 0)","oklch(84% 0 0)","oklch(95% 0 0)"]}
+    },
+    "typographyMeta": {
+      "headline": {"displayName":"Guide headline","purpose":"Page title in the masthead."},
+      "title": {"displayName":"Guide title","purpose":"Sample and instruction headings."},
+      "body": {"displayName":"Guide body","purpose":"Instructions and route selector."},
+      "code": {"displayName":"Code","purpose":"Commands, settings and Python examples."},
+      "report-title": {"displayName":"Report title","purpose":"Daily traffic and breakdown headings."},
+      "report-note": {"displayName":"Report note","purpose":"Axes, dates and filter context."}
+    },
+    "motion": [
+      {"name":"sample-bars","value":"height .32s cubic-bezier(.16, 1, .3, 1)","purpose":"Rescale on route change unless reduced motion is requested."},
+      {"name":"admin-button","value":"background 0.15s","purpose":"Django Apply button states."}
+    ],
+    "breakpoints": [
+      {"name":"admin-four-column","value":"1400px"},
+      {"name":"admin-two-column","value":"860px"},
+      {"name":"guide-stacked","value":"46rem"},
+      {"name":"admin-compact","value":"480px"}
+    ]
+  },
+  "components": [
+    {
+      "name":"Date filter","kind":"input","refersTo":"filter-date",
+      "description":"Native UTC date field with its label above.",
+      "html":"<label class=\"ds-date\">From:<input type=\"date\" value=\"2026-12-19\"></label>",
+      "css":".ds-date{font:.875rem var(--font-family-primary,system-ui,sans-serif);color:var(--body-fg,#333)}.ds-date input{display:block;margin-top:.35rem;font:inherit;height:2.25rem;padding:.35rem .5rem;border:1px solid var(--border-color,#ccc);border-radius:4px;color:inherit;background:var(--body-bg,white)}.ds-date input:focus-visible{outline:2px solid var(--link-fg,#417893);outline-offset:3px}@media(max-width:860px){.ds-date input{height:2.75rem}}"
+    },
+    {
+      "name":"Apply","kind":"button","refersTo":"apply",
+      "description":"Submit all report filters together.",
+      "html":"<button type=\"button\" class=\"ds-apply\">Apply</button>",
+      "css":".ds-apply{font:.875rem var(--font-family-primary,system-ui,sans-serif);height:2.25rem;padding:.35rem 1rem;border:0;border-radius:4px;color:var(--button-fg,white);background:var(--button-bg,#417690);cursor:pointer;transition:background .15s}.ds-apply:is(:hover,:focus,:active){background:var(--button-hover-bg,#205067)}.ds-apply:focus-visible{outline:2px solid var(--link-fg,#417893);outline-offset:3px}@media(max-width:860px){.ds-apply{height:2.75rem}}"
+    },
+    {
+      "name":"Project navigation","kind":"nav","refersTo":"navigation",
+      "description":"Gold chart mark and wrapping guide links.",
+      "html":"<nav class=\"ds-nav\" aria-label=\"Project\"><a href=\"./\"><svg width=\"32\" height=\"28\" viewBox=\"0 0 32 28\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M0 16h6v12H0zm9-9h6v21H9zm9 5h6v16h-6zm9-12h5v28h-5z\"/></svg>django-metrika</a><a href=\"#install\">Install</a><a href=\"#settings\">Settings</a><a href=\"#api\">Python API</a><a href=\"https://github.com/AlexeyKutepov/django-metrika\">GitHub</a></nav>",
+      "css":".ds-nav{background:var(--navy,#264b5d);color:white;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem clamp(1rem,3vw,2rem);font:500 1rem/1.6 system-ui,sans-serif;padding:1.15rem 5%;border-bottom:1px solid #547786}.ds-nav a{color:inherit;text-decoration:none;text-underline-offset:.2em}.ds-nav a:first-child{display:flex;align-items:center;gap:.75rem;color:var(--gold,#f5dd5d);margin-right:auto;font-size:1.36rem;letter-spacing:-.025em}.ds-nav a:hover{color:var(--gold,#f5dd5d);text-decoration:underline}.ds-nav a:focus-visible{outline:3px solid currentColor;outline-offset:4px}@media(max-width:46rem){.ds-nav{font-size:.92rem;justify-content:space-between;column-gap:.6rem}.ds-nav a:first-child{width:100%}}"
+    },
+    {
+      "name":"Route selector","kind":"input","refersTo":"route-select",
+      "description":"Choose a route for the guide sample.",
+      "html":"<label class=\"ds-route\">Route <select><option>All routes</option><option>catalog:list</option><option>catalog:detail</option><option>help</option><option>api:items</option></select></label>",
+      "css":".ds-route{font:1rem/1.6 system-ui,sans-serif;color:var(--ink,#173441)}.ds-route select{font:inherit;margin-left:.5rem;min-width:12rem;border:1px solid #8da7b4;border-radius:.25rem;background:white;color:inherit;padding:.5rem .75rem;cursor:pointer}.ds-route select:hover{border-color:var(--link,#1b627f);background:var(--paper,#f2f7f9)}.ds-route select:focus-visible{outline:3px solid currentColor;outline-offset:4px}@media(max-width:46rem){.ds-route select{width:calc(100% - 4.5rem)}}"
+    },
+    {
+      "name":"Copy code","kind":"button","refersTo":"copy-code",
+      "description":"Secondary action below a code block.",
+      "html":"<button type=\"button\" class=\"ds-copy\" aria-live=\"polite\">Copy code</button>",
+      "css":".ds-copy{font:.9rem/1.6 system-ui,sans-serif;min-width:6rem;margin-top:.5rem;padding:.5rem .75rem;border:1px solid #8da7b4;border-radius:.25rem;background:white;color:var(--ink,#173441);cursor:pointer}.ds-copy:hover{border-color:var(--link,#1b627f);background:var(--paper,#f2f7f9)}.ds-copy:focus-visible{outline:3px solid currentColor;outline-offset:4px}@media(max-width:46rem){.ds-copy{min-height:44px}}"
+    },
+    {
+      "name":"Daily sample","kind":"custom","refersTo":"daily-sample",
+      "description":"Seven daily counts with dates below the baseline.",
+      "html":"<ol class=\"ds-chart\" aria-label=\"Daily request counts\"><li style=\"--count:112\"><span>19 Dec</span><strong>112</strong></li><li style=\"--count:150\"><span>20 Dec</span><strong>150</strong></li><li style=\"--count:121\"><span>21 Dec</span><strong>121</strong></li><li style=\"--count:196\"><span>22 Dec</span><strong>196</strong></li><li style=\"--count:242\"><span>23 Dec</span><strong>242</strong></li><li style=\"--count:170\"><span>24 Dec</span><strong>170</strong></li><li style=\"--count:322\"><span>25 Dec</span><strong>322</strong></li></ol>",
+      "css":".ds-chart{--peak:322;display:flex;height:clamp(10rem,16vw,13rem);margin:1.5rem 0 3rem;padding:0;list-style:none;background:var(--paper,#f2f7f9);border-block:1px solid var(--line,#cbdbe2);color:var(--ink,#173441);font:.95rem/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-chart li{position:relative;flex:1;display:flex;flex-direction:column-reverse;align-items:center}.ds-chart span{position:absolute;top:calc(100% + .4rem);text-align:center;color:var(--quiet,#496574);font-size:.92rem}.ds-chart strong{margin-bottom:.28rem}.ds-chart li::before{content:'';width:min(64%,5rem);height:calc((100% - 2.5rem)*var(--count)/var(--peak));background:var(--blue,#417690);transition:height .32s cubic-bezier(.16,1,.3,1)}.ds-chart li:hover::before{background:var(--navy,#264b5d)}@media(max-width:46rem){.ds-chart{font-size:.83rem;margin-bottom:3.5rem}.ds-chart span{font-size:.8rem;max-width:3ch;line-height:1.3}}@media(prefers-reduced-motion:reduce){.ds-chart li::before{transition:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar":"The Django Traffic Ledger",
+    "overview":"The report belongs to Django Admin. Filters, daily bars and tables share one reading surface, so staff can compare counts across sections.\n\nThe English guide carries the same chart into a wider reading rhythm. Section headings sit beside instructions, with commands set apart from prose.",
+    "keyCharacteristics":["Blue bars on pale plots","Tabular figures paired with exact values","Native controls and thin dividers"],
+    "rules":[
+      {"name":"The Host Theme Rule","body":"Use Django variables for report surfaces, text and borders. Bars inherit `--link-fg` and `--link-hover-color`; the fixed palette belongs to the guide and light-theme examples.","section":"colors"},
+      {"name":"The Figure Rule","body":"Use tabular numerals throughout reports and samples. Align numeric table cells to the end and keep each value on one line.","section":"typography"}
+    ],
+    "dos":["Do keep exact counts available without hovering.","Do let long route names wrap before numeric columns."],
+    "donts":["Don't use gold to encode traffic volume.","Don't replace missing daily values with zero."]
+  }
+}
