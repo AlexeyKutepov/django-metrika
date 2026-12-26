@@ -1,21 +1,22 @@
 # django-metrika
 
-Серверная статистика посещаемости для Django-приложений. Библиотека измеряет посещаемость именованных маршрутов, показывает отчёты в Django Admin и предоставляет Python API. Поддерживает WSGI и ASGI.
+Measure traffic on named Django routes. View daily traffic, popular routes, HTTP status codes, methods and content types on one read-only Django Admin page, or query the same counters from Python. Supports WSGI and ASGI.
 
-**Версия 0.1.0a3 — альфа.** Установка из исходников. [English quickstart](README.en.md)
+Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optional. No JavaScript tracker, analytics cookies, third-party collector or extra service is required.
 
-![Посещаемость на демонстрационных данных в Django Admin](docs/dashboard.png)
+[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.1.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.1.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
 
-## Установка
+![Django Admin traffic report with sample data for seven days](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.1.0/docs/dashboard-en.png)
 
-Нужны Django 5.2 или 6.0 и совместимая версия Python (от 3.10 для Django 5.2, от 3.12 для Django 6.0). Для PostgreSQL установите драйвер своего проекта.
+## Install
+
+Install the wheel from GitHub Releases. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
 
 ```sh
-git clone https://github.com/AlexeyKutepov/django-metrika.git
-python -m pip install ./django-metrika
+python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.1.0/django_metrika-0.1.0-py3-none-any.whl
 ```
 
-В `settings.py` проекта укажите собственные имена маршрутов и условие сбора:
+In the consuming project's `settings.py`, choose the named routes and a collection policy:
 
 ```python
 INSTALLED_APPS += ["django_metrika"]
@@ -28,30 +29,22 @@ DJANGO_METRIKA = {
 }
 ```
 
-По умолчанию запись выключена. Пример выше учитывает посещаемость двух маршрутов по правилу `GET 200 text/html`. Если решение зависит от согласия или правил доступа, вместо `all_eligible` укажите путь к [функции проекта](docs/architecture.md#пример-json-api-без-админки). Она должна вернуть именно `True`. Для JSON API настройте `CONTENT_TYPES`, `METHODS` и `STATUSES`.
-
-Перед запуском приложения:
-
 ```sh
 python manage.py check
 python manage.py migrate
 ```
 
-Если `/items/17/` открыли один раз, а `/items/42/` дважды, посещаемость маршрута `catalog:detail` составит 3. Счётчик не сохраняет пути, параметры, IP, идентификаторы посетителей и содержимое запросов. Изменять представления и шаблоны не нужно.
+If you use Django Admin, run `collectstatic` as part of deployment. Open **Django Metrika → Traffic** as a superuser or grant `django_metrika.view_dailycount` to active staff. Select **Today** to see new traffic. By default the dashboard shows seven completed UTC days.
 
-## Django Admin
+## English and Russian
 
-При стандартной настройке Django Admin откройте **Django Metrika → Посещаемость**. Для публикации CSS выполните `python manage.py collectstatic --noinput` в рамках обычного развёртывания. При обновлении повторно установите пакет и выполните `migrate`. Старое имя middleware продолжает работать, используйте только одну запись в `MIDDLEWARE`.
+With `USE_I18N = True`, the dashboard, validation messages and `metrika_prune` follow Django's active language. Set `LANGUAGE_CODE = "en"` or `LANGUAGE_CODE = "ru"` for the default. For per-request selection, put `django.middleware.locale.LocaleMiddleware` after `SessionMiddleware` and before `CommonMiddleware`. The compiled Russian catalog ships in the wheel. Both languages read the same counters.
 
-Страница доступна суперпользователю и активным сотрудникам с правом `django_metrika.view_dailycount`. Его можно назначить пользователю или группе. Отчёт доступен только для чтения. Отдельных страниц добавления, изменения или удаления счётчиков нет.
+## Dashboard
 
-На одной странице:
+Select up to 366 days. Both dates are inclusive. Filter by route, method, status or content type to update the chart and all four tables together. Expand **Daily values** to read exact counts. Bookmark the filtered URL to revisit a report.
 
-- График посещаемости по дням за выбранный период. Точные значения — в раскрываемой таблице.
-- Рейтинг маршрутов, распределение по HTTP-статусам, методам и типам содержимого.
-- Общие фильтры с возможностью сохранить ссылку. По умолчанию показаны семь завершённых дней UTC. Для проверки после установки выберите **Сегодня**. Обе даты в форме включены, максимальный период — 366 дней.
-
-Для отдельного экземпляра `AdminSite` зарегистрируйте отчёт явно:
+For a custom `AdminSite`, register the report on that site:
 
 ```python
 from django_metrika.admin import DailyCountAdmin
@@ -60,63 +53,35 @@ from django_metrika.models import DailyCount
 custom_site.register(DailyCount, DailyCountAdmin)
 ```
 
-Для проектов без админки достаточно Python API.
+## What counts
 
-## Python API
+Collection is off by default. The example counts every non-streaming `GET` with status `200` and type `text/html` on the two listed routes. Configure `METHODS`, `STATUSES` and `CONTENT_TYPES` for other cases, including JSON APIs. Match exact route names including namespaces. Repeated requests count separately. Traffic served entirely upstream is invisible to Django.
 
-Пример для `python manage.py shell` — сегодня и шесть предыдущих дней в UTC:
+If eligibility depends on consent or access rules, replace `all_eligible` with the dotted path to your own synchronous function. Put the middleware providing the required attributes earlier in `MIDDLEWARE`:
+
+```python
+def should_count(request, response):
+    return getattr(request, "analytics_allowed", False) is True
+```
+
+Only a literal `True` allows collection. The package stores daily totals keyed by UTC date, route name, method, status and media type. It does not record individual events, paths, query strings, form data, visitor IDs or IP addresses. These totals do not measure unique people or sessions.
+
+## Reports without admin
 
 ```python
 from datetime import datetime, timedelta, timezone
 from django_metrika import reports
 
 today = datetime.now(timezone.utc).date()
-rows = reports.totals(
-    start=today - timedelta(days=6),
-    end=today + timedelta(days=1),
-    group_by=("route", "status"),
-    methods=["GET"],
-)
-print(rows)
-# [{'route': 'catalog:detail', 'status': 200, 'total': 3}]
+rows = reports.totals(start=today, end=today + timedelta(days=1), group_by=("route",))
 ```
 
-`start` включается, `end` исключается. Группировка по умолчанию — `day`. Также доступны `route`, `method`, `status`, `content_type`; фильтры — `routes`, `methods`, `statuses`, `content_types`. Если наблюдений нет, возвращается пустой список.
+`start` is inclusive and `end` exclusive. Group by `day` (default), `route`, `method`, `status`, `content_type` or a combination. Filters: `routes`, `methods`, `statuses`, `content_types`. Access to Python reports is the caller's responsibility. The admin permission grants visibility across the entire statistics database, not an individual tenant.
 
-Посещаемость — число запросов, прошедших заданные фильтры. Повторные открытия и запросы ботов учитываются отдельно. Попадания во внешний кэш могут не дойти до Django. Счётчики не измеряют уникальных посетителей, сессии или время на странице.
+## Operations
 
-## Эксплуатация
+Each counted request waits for its database write. Persistent connections, database timeouts and write contention affect latency. Test under your workload. Database failures can cause undercounting. See the [benchmark notes](https://github.com/AlexeyKutepov/django-metrika/blob/main/docs/performance.md).
 
-Запись выполняется синхронно в БД. Настройте таймауты подключения и блокировок для своей среды. При ошибке записи или исключении в политике счётчик может пропустить запрос, сохранив результат работы приложения. Категория ошибки попадает в логгер `django_metrika.middleware`.
+Run `python manage.py metrika_prune --dry-run` before scheduling `python manage.py metrika_prune` daily. `RETENTION_DAYS` defaults to 90 including today. Disabling collection does not erase historical data.
 
-Очистка запускается отдельно. По умолчанию сохраняется 90 календарных дней, включая текущий UTC-день (`RETENTION_DAYS`). Проверьте объём перед удалением и добавьте вторую команду в ежедневное расписание:
-
-```sh
-python manage.py metrika_prune --dry-run
-python manage.py metrika_prune
-```
-
-Для остановки записи установите `ENABLED=False` и перезапустите приложение. История останется доступна. Для полного удаления сначала сохраните нужные данные и выполните `python manage.py migrate django_metrika zero` (удалит таблицу), затем уберите настройки, middleware и приложение, удалите пакет.
-
-## Разработка
-
-Из корня репозитория в виртуальном окружении:
-
-```sh
-python -m pip install -e .
-python -m django test tests --settings=tests.settings
-python -m django test tests.test_admin --settings=tests.admin_settings
-```
-
-По умолчанию тесты используют SQLite. Для проверки конкурентных записей установите `psycopg[binary]` и задайте `PGDATABASE`, `PGHOST`, `PGUSER`, `PGPASSWORD` для тестового PostgreSQL с правом создания временной БД. CI тестирует установленный wheel.
-
-## Документация
-
-- [Архитектура и конфигурация](docs/architecture.md) — границы компонентов, пример API, правила сбора, хранение и расширения.
-- [План разработки](docs/plan.md) — этапы, тестовые проекты и критерии выпуска.
-- [Нагрузочные тесты](docs/performance.md) — методика, результаты и ограничения SQLite и PostgreSQL.
-- [Политика безопасности](SECURITY.md) и [подготовка дистрибутива](docs/release.md).
-
-## Лицензия
-
-[MIT](LICENSE)
+Licensed under the [MIT License](https://github.com/AlexeyKutepov/django-metrika/blob/main/LICENSE).

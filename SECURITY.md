@@ -1,6 +1,6 @@
 # Security policy
 
-The latest alpha is the supported development version. Include the package, Python, Django and database versions in reports. Provide a minimal example using synthetic data, expected behavior and observed impact.
+The latest release is supported. Include the package, Python, Django and database versions in reports. Provide a minimal example using synthetic data, expected behavior and observed impact.
 
 Use [GitHub private reporting](https://github.com/AlexeyKutepov/django-metrika/security/advisories/new) if available. If unavailable, open an issue asking for a private contact channel without including sensitive details. Do not send live credentials, cookies, database dumps or visitor data.
 

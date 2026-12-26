@@ -153,6 +153,11 @@ class DashboardTests(TestCase):
             report = response.context["report"]
             self.assertEqual(report["total"], 7)
             self.assertTrue(report["partial"])
+        with override("en"):
+            overview = self.client.get(self.url)
+            self.assertContains(overview, "Daily traffic")
+            self.assertContains(overview, "Period total:")
+            self.assertNotContains(overview, "Посещаемость")
 
     def test_collection_disabled_keeps_historical_filters(self):
         self.client.force_login(self.viewer)

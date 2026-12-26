@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>django-metrika · Traffic reports in Django Admin</title>
+  <meta name="description" content="Try a daily traffic report, then install django-metrika to count requests to named Django routes. Includes a Python API and English and Russian translations.">
+  <link rel="canonical" href="https://alexeykutepov.github.io/django-metrika/">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav aria-label="Project">
+        <a class="brand" href="./">
+          <svg width="32" height="28" viewBox="0 0 32 28" fill="currentColor" aria-hidden="true">
+            <path d="M0 16h6v12H0zm9-9h6v21H9zm9 5h6v16h-6zm9-12h5v28h-5z"/>
+          </svg>
+          django-metrika
+        </a>
+        <a href="#install">Install</a>
+        <a href="#settings">Settings</a>
+        <a href="#api">Python API</a>
+        <a href="https://github.com/AlexeyKutepov/django-metrika">GitHub</a>
+      </nav>
+      <h1>Traffic reports in Django Admin</h1>
+      <p>Count requests to named routes on the server. Explore daily totals in the admin or query them from Python. No tracking script or visitor IDs required.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="demo" aria-labelledby="daily">
+      <div class="controls">
+        <div>
+          <h2 id="daily">Daily traffic</h2>
+          <p>Sample data for 19–25 December 2026, UTC</p>
+        </div>
+        <label hidden>Route
+          <select id="route">
+            <option value="">All routes</option>
+            <option>catalog:list</option>
+            <option>catalog:detail</option>
+            <option>help</option>
+            <option>api:items</option>
+          </select>
+        </label>
+      </div>
+      <ol class="chart" aria-label="Daily request counts">
+        <li style="--count:112"><span>19 Dec</span><strong>112</strong></li>
+        <li style="--count:150"><span>20 Dec</span><strong>150</strong></li>
+        <li style="--count:121"><span>21 Dec</span><strong>121</strong></li>
+        <li style="--count:196"><span>22 Dec</span><strong>196</strong></li>
+        <li style="--count:242"><span>23 Dec</span><strong>242</strong></li>
+        <li style="--count:170"><span>24 Dec</span><strong>170</strong></li>
+        <li style="--count:322"><span>25 Dec</span><strong>322</strong></li>
+      </ol>
+      <div class="caption">
+        <output for="route">Period total: <strong>1,313</strong></output>
+        <a href="dashboard-en.png">View full admin screenshot</a>
+      </div>
+    </section>
+    <section class="guide" id="install">
+      <h2>Install</h2>
+      <div>
+        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.1.0">GitHub Release v0.1.0</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
+        <pre><code>python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.1.0/django_metrika-0.1.0-py3-none-any.whl</code></pre>
+        <p>The same middleware works with WSGI and ASGI. Django Admin is optional.</p>
+      </div>
+    </section>
+    <section class="guide" id="settings">
+      <h2>Choose routes</h2>
+      <div>
+        <p>Collection starts off disabled. In <code>settings.py</code>, replace the example routes with your exact URL names, including namespaces.</p>
+        <pre><code>INSTALLED_APPS += ["django_metrika"]
+MIDDLEWARE += ["django_metrika.middleware.TrafficMiddleware"]
+
+DJANGO_METRIKA = {
+    "ENABLED": True,
+    "ROUTES": ["catalog:list", "catalog:detail"],
+    "POLICY": "all_eligible",
+}</code></pre>
+        <p>This counts each non-streaming <code>GET</code> that returns <code>200</code> and <code>text/html</code> on those routes. Two visits to one item and one to another add three to <code>catalog:detail</code>. The counter stores neither item URLs nor IP addresses.</p>
+        <p>For consent-based collection, replace <code>all_eligible</code> with the dotted path to a <a href="https://github.com/AlexeyKutepov/django-metrika#what-counts">policy function</a>. Only a literal <code>True</code> permits a write.</p>
+        <pre><code>python manage.py check
+python manage.py migrate</code></pre>
+      </div>
+    </section>
+    <section class="guide">
+      <h2>Open the report</h2>
+      <div>
+        <p>Visit a configured route, then choose <strong>Django Metrika → Traffic → Today</strong> in Django Admin. The default view covers seven completed UTC days. Both dates in the form are inclusive.</p>
+        <p>Sign in as a superuser or grant active staff <code>django_metrika.view_dailycount</code>. The read-only dashboard shows all recorded routes. Run <code>collectstatic</code> when deploying the admin.</p>
+        <p>For English or Russian, enable <code>USE_I18N</code> and set <code>LANGUAGE_CODE</code> to <code>"en"</code> or <code>"ru"</code>. With Django’s <code>LocaleMiddleware</code>, the report follows the active language for each request.</p>
+      </div>
+    </section>
+    <section class="guide" id="api">
+      <h2>Python API</h2>
+      <div>
+        <p>In <code>python manage.py shell</code>, get today’s traffic by route. The API includes the start date and excludes the end date.</p>
+        <pre><code>from datetime import datetime, timedelta, timezone
+from django_metrika import reports
+
+today = datetime.now(timezone.utc).date()
+rows = reports.totals(
+    start=today,
+    end=today + timedelta(days=1),
+    group_by=("route",),
+)
+print(rows)</code></pre>
+        <p>Group by day, route, HTTP status, method or content type. Each row has a <code>total</code>. An empty list means no matching traffic was recorded.</p>
+      </div>
+    </section>
+    <section class="guide">
+      <h2>Retention</h2>
+      <div>
+        <p>The default retention window covers 90 days including today. Preview expired rows with the first command, then schedule the second command daily.</p>
+        <pre><code>python manage.py metrika_prune --dry-run
+python manage.py metrika_prune</code></pre>
+        <p>Each counted request waits for a database write. Test with your own traffic mix and database timeouts. Failed writes can leave gaps in the totals.</p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a href="https://github.com/AlexeyKutepov/django-metrika">django-metrika on GitHub</a>
+      <a href="https://github.com/AlexeyKutepov/django-metrika/releases">Releases</a>
+      <a href="https://github.com/AlexeyKutepov/django-metrika/issues">Issues</a>
+      <a href="https://github.com/AlexeyKutepov/django-metrika/blob/main/LICENSE">MIT License</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-metrika"
-version = "0.1.0a3"
+version = "0.1.0"
 description = "Server-side traffic statistics with a Django Admin dashboard and Python reporting API"
-readme = "README.en.md"
+readme = "README.md"
 keywords = ["django", "analytics", "traffic", "statistics", "middleware"]
 authors = [{name = "Alexey Kutepov"}]
 requires-python = ">=3.10"
@@ -14,7 +14,8 @@ dependencies = ["Django>=5.2,<6.1"]
 license = "MIT"
 license-files = ["LICENSE"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Natural Language :: English",
+    "Natural Language :: Russian",
     "Environment :: Web Environment",
     "Framework :: Django",
     "Framework :: Django :: 5.2",
@@ -30,6 +31,7 @@ classifiers = [
 ]
 
 [project.urls]
+Homepage = "https://alexeykutepov.github.io/django-metrika/"
 Repository = "https://github.com/AlexeyKutepov/django-metrika"
 Issues = "https://github.com/AlexeyKutepov/django-metrika/issues"
 Documentation = "https://github.com/AlexeyKutepov/django-metrika#readme"
@@ -38,7 +40,7 @@ Changelog = "https://github.com/AlexeyKutepov/django-metrika/blob/main/CHANGELOG
 [tool.hatch.build.targets.sdist]
 include = [
     "/src/django_metrika", "/tests", "/benchmarks", "/docs",
-    "/README.md", "/README.en.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/SECURITY.md",
+    "/README.md", "/README.ru.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/SECURITY.md",
 ]
 
 [tool.hatch.build.targets.wheel]

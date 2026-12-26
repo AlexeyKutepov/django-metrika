@@ -96,3 +96,58 @@ msgstr "Действующие правила сбора"
 
 msgid "Rules may have changed during the selected period. Percentages only reflect recorded traffic."
 msgstr "В выбранный период правила могли меняться. Доли рассчитаны только по учтённой посещаемости."
+
+msgid "set POLICY to 'all_eligible' or a dotted function path."
+msgstr "задайте для POLICY значение 'all_eligible' или путь к функции через точку."
+
+msgid "POLICY must reference a function accepting (request, response)."
+msgstr "POLICY должна указывать на функцию с аргументами (request, response)."
+
+msgid "POLICY must be synchronous."
+msgstr "Функция POLICY должна быть синхронной."
+
+#, python-format
+msgid "expected a dictionary with keys from %(keys)s."
+msgstr "ожидается словарь с ключами из списка: %(keys)s."
+
+msgid "ENABLED must be a boolean."
+msgstr "ENABLED должен иметь значение True или False."
+
+msgid "RETENTION_DAYS must be an integer from 1 to 36500."
+msgstr "RETENTION_DAYS должен быть целым числом от 1 до 36500."
+
+#, python-format
+msgid "%(name)s must be a list, nonempty when enabled."
+msgstr "%(name)s должен быть списком. При включённом сборе список не может быть пустым."
+
+#, python-format
+msgid "invalid value in %(name)s."
+msgstr "недопустимое значение в %(name)s."
+
+msgid "Expected dates with start < end."
+msgstr "Дата start должна быть раньше даты end."
+
+msgid "Expected a nonempty sequence of supported dimensions."
+msgstr "Укажите хотя бы одно допустимое поле группировки."
+
+#, python-format
+msgid "Expected a sequence of values for %(field)s."
+msgstr "Укажите последовательность значений для поля %(field)s."
+
+#, python-format
+msgid "Skipped traffic counter (%s)"
+msgstr "Не удалось учесть посещаемость (%s)"
+
+msgid "Remove daily counters outside the configured UTC retention window."
+msgstr "Удалить дневные счётчики за пределами срока хранения по UTC."
+
+msgid "Only count expired rows."
+msgstr "Только подсчитать устаревшие строки."
+
+#, python-format
+msgid "Rows to delete before %(cutoff)s: %(count)d."
+msgstr "Строк к удалению до %(cutoff)s: %(count)d."
+
+#, python-format
+msgid "Rows deleted before %(cutoff)s: %(count)d."
+msgstr "Удалено строк до %(cutoff)s: %(count)d."

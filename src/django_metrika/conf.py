@@ -7,6 +7,7 @@ from asgiref.sync import iscoroutinefunction
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.module_loading import import_string
+from django.utils.translation import gettext as _
 
 ROUTE_LENGTH = 255
 METHOD_LENGTH = 32
@@ -34,34 +35,37 @@ def _policy(value, enabled):
     if value == "all_eligible" or (value is None and not enabled):
         return None
     if not isinstance(value, str) or "." not in value:
-        _invalid("set POLICY to 'all_eligible' or a dotted function path.")
+        _invalid(_("set POLICY to 'all_eligible' or a dotted function path."))
     try:
         policy = import_string(value)
         signature(policy).bind(None, None)
     except (ImportError, ValueError, TypeError, AttributeError):
-        _invalid("POLICY must reference a function accepting (request, response).")
+        _invalid(_("POLICY must reference a function accepting (request, response)."))
     if iscoroutinefunction(policy) or iscoroutinefunction(policy.__call__):
-        _invalid("POLICY must be synchronous.")
+        _invalid(_("POLICY must be synchronous."))
     return policy
 
 
 def get_config():
     options = getattr(settings, "DJANGO_METRIKA", {})
     if not isinstance(options, dict) or options.keys() - OPTIONS:
-        _invalid(f"expected a dictionary with keys from {', '.join(sorted(OPTIONS))}.")
+        _invalid(
+            _("expected a dictionary with keys from %(keys)s.")
+            % {"keys": ", ".join(sorted(OPTIONS))}
+        )
     enabled = options.get("ENABLED", False)
     days = options.get("RETENTION_DAYS", 90)
     if type(enabled) is not bool:
-        _invalid("ENABLED must be a boolean.")
+        _invalid(_("ENABLED must be a boolean."))
     if type(days) is not int or not 1 <= days <= 36500:
-        _invalid("RETENTION_DAYS must be an integer from 1 to 36500.")
+        _invalid(_("RETENTION_DAYS must be an integer from 1 to 36500."))
 
     def values(name, default, valid):
         items = options.get(name, default)
         if not isinstance(items, (list, tuple)) or (enabled and not items):
-            _invalid(f"{name} must be a list, nonempty when enabled.")
+            _invalid(_("%(name)s must be a list, nonempty when enabled.") % {"name": name})
         if not all(valid(item) for item in items):
-            _invalid(f"invalid value in {name}.")
+            _invalid(_("invalid value in %(name)s.") % {"name": name})
         return frozenset(items)
 
     return Config(
