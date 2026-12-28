@@ -14,25 +14,29 @@ def increment(key: CounterKey):
     _increment(counts, asdict(key))
 
 
-def increment_ip(key: CounterKey, digest: bytes):
+def increment_ip(key: CounterKey, digest: bytes, *, address: str | None = None):
     using = router.db_for_write(DailyCount)
     bucket_id = DailyCount.objects.using(using).values_list("pk", flat=True).get(**asdict(key))
-    _increment(DailyIPCount.objects.using(using), {"bucket_id": bucket_id, "digest": digest})
+    # Keep the digest as the unique key when upgrading a bucket from digest-only.
+    values = {"address": address} if address is not None else {}
+    _increment(
+        DailyIPCount.objects.using(using), {"bucket_id": bucket_id, "digest": digest}, **values
+    )
 
 
-def _increment(counts, fields):
+def _increment(counts, fields, **values):
     using = counts.db
     existing = counts.filter(**fields)
     # A single UPDATE is already atomic in autocommit. Use a savepoint only
     # when we must protect an enclosing transaction from a failed statement.
     autocommit = transaction.get_autocommit(using)
     with nullcontext() if autocommit else transaction.atomic(using=using):
-        if existing.update(count=F("count") + 1):
+        if existing.update(count=F("count") + 1, **values):
             return
         try:
             with nullcontext() if autocommit else transaction.atomic(using=using):
-                counts.create(**fields)
+                counts.create(**fields, **values)
         except IntegrityError:
             # Another writer may have created this key between UPDATE and INSERT.
-            if not existing.update(count=F("count") + 1):
+            if not existing.update(count=F("count") + 1, **values):
                 raise

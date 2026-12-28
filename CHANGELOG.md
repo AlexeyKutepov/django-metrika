@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2026-12-28
+
+- Include today (UTC) in the default report and the last 7 and 30 days.
+- Add optional storage of IPv4 and IPv6 addresses and show them to superusers in the filtered IP table. Staff with ordinary report access continue to see ranks.
+- Run `migrate` and set `STORE_IP_ADDRESSES` alongside `COUNT_UNIQUE_IPS` to opt in. Existing totals and groups are preserved. The migration leaves old addresses empty.
+
 ## 0.2.0 — 2026-12-28
 
 - Add opt-in unique IP counts across filtered periods and days, a single-series chart switch and a paginated, report-local IP ranking.

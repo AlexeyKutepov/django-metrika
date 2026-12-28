@@ -43,6 +43,7 @@ class DailyCountAdmin(admin.ModelAdmin):
         if request.method not in ("GET", "HEAD"):
             return HttpResponseNotAllowed(["GET", "HEAD"])
         config = get_config()
+        show_addresses = config.store_ip_addresses and request.user.is_superuser
         filters = ReportFilters(request.GET, utc_day(), config)
         request.current_app = self.admin_site.name
         context = {
@@ -55,7 +56,9 @@ class DailyCountAdmin(admin.ModelAdmin):
                 name: sorted(getattr(config, name))
                 for name in ("routes", "methods", "statuses", "content_types")
             },
-            "report": report_data(filters) if filters.is_valid() else None,
+            "report": report_data(filters, show_addresses=show_addresses)
+            if filters.is_valid()
+            else None,
             **(extra_context or {}),
         }
         return TemplateResponse(request, "django_metrika/report.html", context)

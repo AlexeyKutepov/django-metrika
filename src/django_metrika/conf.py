@@ -22,6 +22,7 @@ OPTIONS = {
     "POLICY",
     "RETENTION_DAYS",
     "COUNT_UNIQUE_IPS",
+    "STORE_IP_ADDRESSES",
     "IP_RESOLVER",
 }
 
@@ -36,6 +37,7 @@ class Config:
     policy: Callable | None
     retention_days: int
     count_unique_ips: bool
+    store_ip_addresses: bool
     ip_resolver: Callable | None
 
 
@@ -85,6 +87,11 @@ def get_config():
     count_ips = options.get("COUNT_UNIQUE_IPS", False)
     if type(count_ips) is not bool:
         _invalid(_("COUNT_UNIQUE_IPS must be a boolean."))
+    store_ips = options.get("STORE_IP_ADDRESSES", False)
+    if type(store_ips) is not bool:
+        _invalid(_("STORE_IP_ADDRESSES must be a boolean."))
+    if store_ips and not count_ips:
+        _invalid(_("STORE_IP_ADDRESSES requires COUNT_UNIQUE_IPS."))
     if type(enabled) is not bool:
         _invalid(_("ENABLED must be a boolean."))
     if type(days) is not int or not 1 <= days <= 36500:
@@ -126,5 +133,6 @@ def get_config():
         policy=_policy(options.get("POLICY"), enabled),
         retention_days=days,
         count_unique_ips=count_ips,
+        store_ip_addresses=store_ips,
         ip_resolver=_ip_resolver(options.get("IP_RESOLVER")),
     )

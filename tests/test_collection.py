@@ -38,6 +38,8 @@ class ConfigurationTests(SimpleTestCase):
             {"POLICY": "tests.urls.missing"},
             {"RETENTION_DAYS": True},
             {"COUNT_UNIQUE_IPS": "false"},
+            {"STORE_IP_ADDRESSES": True},
+            {"COUNT_UNIQUE_IPS": True, "STORE_IP_ADDRESSES": "false"},
             {"IP_RESOLVER": "tests.test_collection.allowed"},
             {"ENABLE": True},
         ):

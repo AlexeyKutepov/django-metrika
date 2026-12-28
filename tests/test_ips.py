@@ -39,6 +39,23 @@ class IPTests(TestCase):
         self.assertEqual([d["total"] for d in reports.totals(**PERIOD)], [4, 1])
         self.assertEqual(DailyIPCount.objects.count(), 5)
         self.assertTrue(all(len(row.digest) == 32 for row in DailyIPCount.objects.all()))
+        self.assertFalse(DailyIPCount.objects.filter(address__isnull=False).exists())
+
+    def test_address_opt_in_keeps_existing_counts_and_normalizes_both_families(self):
+        self.client.get("/items/", REMOTE_ADDR="192.0.2.1")
+        self.assertIsNone(DailyIPCount.objects.get().address)
+        with self.settings(DJANGO_METRIKA=IP_SETTINGS | {"STORE_IP_ADDRESSES": True}):
+            from django.test import Client
+
+            client = Client()
+            client.get("/items/", REMOTE_ADDR="::ffff:192.0.2.1")
+            client.get("/items/", REMOTE_ADDR="2001:0db8:0::2")
+            client.get("/items/", REMOTE_ADDR="invalid")
+        self.assertEqual(
+            dict(DailyIPCount.objects.values_list("address", "count")),
+            {"192.0.2.1": 2, "2001:db8::2": 1},
+        )
+        self.assertEqual(DailyCount.objects.get().count, 4)
 
     def test_missing_and_invalid_ips_do_not_collapse_to_one_visitor(self):
         for value in ("", "unknown", "192.0.2.1, 192.0.2.2", "fe80::a%zone"):
@@ -59,10 +76,13 @@ class IPTests(TestCase):
 
     @override_settings(DJANGO_METRIKA=IP_SETTINGS | {"POLICY": "tests.test_collection.allowed"})
     def test_policy_precedes_ip_processing(self):
-        with patch("django_metrika.middleware.ip_digest") as digest, self.assertNumQueries(0):
+        with (
+            patch("django_metrika.middleware.client_address") as resolver,
+            self.assertNumQueries(0),
+        ):
             self.client.get("/items/")
             self.client.get("/missing/")
-            digest.assert_not_called()
+            resolver.assert_not_called()
 
     async def test_async_repeats(self):
         for _ in range(2):

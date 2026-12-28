@@ -68,15 +68,31 @@ class DashboardTests(TestCase):
         self.assertContains(self.client.get(reverse("admin:index")), self.url)
         response = self.client.get(self.url)
         report = response.context["report"]
-        self.assertEqual(report["total"], 20)
-        self.assertEqual([row["date"].day for row in report["days"]], list(range(8, 15)))
+        self.assertEqual(report["total"], 15)
+        self.assertEqual([row["date"].day for row in report["days"]], list(range(9, 16)))
         self.assertContains(response, '<svg width="100%" height="180">', count=7)
         self.assertNotContains(response, "2026-01-01")
         self.assertIsNone(report["days"][2]["current"])
-        self.assertEqual(report["groups"][0]["rows"][0], {"key": "list", "count": 17, "share": 85})
+        self.assertEqual(report["days"][-1]["current"], 7)
+        self.assertEqual(report["groups"][0]["rows"][0]["key"], "detail")
+        self.assertAlmostEqual(report["groups"][0]["rows"][0]["share"], 100 * 10 / 15)
         for group in report["groups"]:
-            self.assertEqual(sum(r["count"] for r in group["rows"]), 20)
+            self.assertEqual(sum(r["count"] for r in group["rows"]), 15)
         self.assertEqual(DailyCount.objects.count(), 5)
+
+    def test_presets_include_today_and_keep_filters_across_year_boundary(self):
+        self.client.force_login(self.viewer)
+        page = self.client.get(self.url, {"route": "detail", "end": "2026-01-14"})
+        self.assertFalse(page.context["report"]["partial"])
+        self.assertEqual(page.context["report"]["total"], 3)
+        presets = list(page.context["filters"].presets())
+        self.assertEqual(len(presets), 3)
+        for (_, query), length in zip(presets, (1, 7, 30)):
+            report = self.client.get(f"{self.url}?{query}").context["report"]
+            self.assertEqual(report["end"], date(2026, 1, 15))
+            self.assertEqual(len(report["days"]), length)
+            self.assertEqual(report["total"], 7 if length == 1 else 10)
+            self.assertTrue(report["partial"])
 
     def test_custom_site_cannot_expose_report_to_nonstaff_with_permission(self):
         from .admin_urls import custom_site
@@ -98,7 +114,7 @@ class DashboardTests(TestCase):
 
     def test_route_labels_are_escaped(self):
         DailyCount.objects.create(
-            day=date(2026, 1, 8),
+            day=date(2026, 1, 9),
             route="<example>",
             method="GET",
             status=200,
@@ -140,7 +156,9 @@ class DashboardTests(TestCase):
             result = self.client.get(self.url, params)
             self.assertIsNone(result.context["report"])
             self.assertTrue(result.context["filters"].errors)
-        self.assertContains(self.client.get(self.url, {"status": 404}), "No traffic recorded")
+        self.assertContains(
+            self.client.get(self.url, {"status": 404, "route": "list"}), "No traffic recorded"
+        )
         with override("ru"):
             self.assertContains(self.client.get(reverse("admin:index")), "Посещаемость")
             overview = self.client.get(self.url)
@@ -164,7 +182,7 @@ class DashboardTests(TestCase):
         with self.settings(DJANGO_METRIKA={"ENABLED": False}):
             response = self.client.get(self.url, {"route": "detail"})
         self.assertContains(response, "Collection is off")
-        self.assertEqual(response.context["report"]["total"], 3)
+        self.assertEqual(response.context["report"]["total"], 10)
 
     def test_unique_ips_and_ranks_follow_filters_and_hide_address_keys(self):
         self.client.force_login(self.viewer)
@@ -177,7 +195,8 @@ class DashboardTests(TestCase):
                 bucket=DailyCount.objects.get(day=date(2026, 1, 8)), digest=bytes([i]) * 32
             )
         with self.settings(DJANGO_METRIKA={"COUNT_UNIQUE_IPS": True}), override("ru"):
-            page = self.client.get(self.url, {"metric": "ips"})
+            period = {"start": "2026-01-08", "end": "2026-01-14", "metric": "ips"}
+            page = self.client.get(self.url, period)
             self.assertContains(page, "Уникальные IP по дням")
             self.assertContains(page, "IP №1<")
             self.assertContains(page, "Открытий с данными об IP: 16 из 20")
@@ -190,7 +209,7 @@ class DashboardTests(TestCase):
             self.assertEqual(report["days"][0]["current"], 11)
             self.assertEqual(report["days"][0]["traffic"], 12)
             self.assertIsNone(report["days"][2]["unique_ips"])
-            second = self.client.get(self.url, {"ip_page": 2, "metric": "ips"})
+            second = self.client.get(self.url, {**period, "ip_page": 2})
             self.assertContains(second, "IP №11")
             self.assertNotContains(second, "IP №1<")
             filtered = self.client.get(self.url, {"route": "list", "method": "POST", "ip_page": 99})
@@ -200,3 +219,31 @@ class DashboardTests(TestCase):
             old = self.client.get(self.url, {"start": "2026-01-01", "end": "2026-01-01"})
             self.assertContains(old, "Уникальные IP: <strong>—</strong>")
             self.assertNotContains(old, "IP №1")
+
+    def test_full_addresses_require_both_opt_in_and_superuser(self):
+        for day, address in [(9, None), (15, "2001:db8::10")]:
+            DailyIPCount.objects.create(
+                bucket=DailyCount.objects.get(day=date(2026, 1, day)),
+                digest=b"a" * 32,
+                address=address,
+            )
+        config = {"COUNT_UNIQUE_IPS": True, "STORE_IP_ADDRESSES": True}
+        with self.settings(DJANGO_METRIKA=config), override("ru"):
+            self.client.force_login(self.root)
+            page = self.client.get(self.url)
+            self.assertContains(page, "IP-адрес")
+            self.assertContains(page, "2001:db8::10", count=1)
+            self.assertNotContains(page, "IP №")
+            self.assertEqual(
+                page.context["report"]["ips"]["ranking"]["rows"], [("2001:db8::10", 2)]
+            )
+            old = self.client.get(self.url, {"route": "list"})
+            self.assertContains(old, "Адрес не записан")
+            self.assertNotContains(old, "2001:db8::10")
+            self.client.force_login(self.viewer)
+            page = self.client.get(self.url, {"show_addresses": "true"})
+            self.assertNotContains(page, "2001:db8::10")
+            self.assertEqual(page.context["report"]["ips"]["ranking"]["rows"], [(1, 2)])
+        with self.settings(DJANGO_METRIKA={"COUNT_UNIQUE_IPS": True}):
+            self.client.force_login(self.root)
+            self.assertNotContains(self.client.get(self.url), "2001:db8::10")

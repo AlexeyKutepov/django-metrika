@@ -25,10 +25,11 @@ class DailyCount(models.Model):
 
 
 class DailyIPCount(models.Model):
-    """One pseudonymous address per daily traffic bucket, never a request log."""
+    """One counter per address and bucket. Literal addresses are opt-in."""
 
     bucket = models.ForeignKey(DailyCount, on_delete=models.CASCADE, related_name="ip_counts")
     digest = models.BinaryField(max_length=32)
+    address = models.GenericIPAddressField(null=True, blank=True, editable=False)
     count = models.PositiveBigIntegerField(default=1)
 
     class Meta:

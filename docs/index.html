@@ -62,8 +62,8 @@
     <section class="guide" id="install">
       <h2>Install</h2>
       <div>
-        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.2.0">GitHub Release v0.2.0</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
-        <pre><code>python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.2.0/django_metrika-0.2.0-py3-none-any.whl</code></pre>
+        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.3.0">GitHub Release v0.3.0</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
+        <pre><code>python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.3.0/django_metrika-0.3.0-py3-none-any.whl</code></pre>
         <p>The same middleware works with WSGI and ASGI. Django Admin is optional.</p>
       </div>
     </section>
@@ -79,7 +79,7 @@ DJANGO_METRIKA = {
     "ROUTES": ["catalog:list", "catalog:detail"],
     "POLICY": "all_eligible",
 }</code></pre>
-        <p>This counts each non-streaming <code>GET</code> that returns <code>200</code> and <code>text/html</code> on those routes. Two visits to one item and one to another add three to <code>catalog:detail</code>. The counter stores neither item URLs nor IP addresses.</p>
+        <p>This counts each non-streaming <code>GET</code> that returns <code>200</code> and <code>text/html</code> on those routes. Two visits to one item and one to another add three to <code>catalog:detail</code>. This configuration stores neither item URLs nor IP addresses.</p>
         <p>For consent-based collection, replace <code>all_eligible</code> with the dotted path to a <a href="https://github.com/AlexeyKutepov/django-metrika#what-counts">policy function</a>. Only a literal <code>True</code> permits a write.</p>
         <pre><code>python manage.py check
 python manage.py migrate</code></pre>
@@ -88,8 +88,9 @@ python manage.py migrate</code></pre>
     <section class="guide">
       <h2>Open the report</h2>
       <div>
-        <p>Visit a configured route, then choose <strong>Django Metrika → Traffic → Today</strong> in Django Admin. The default view covers seven completed UTC days. Both dates in the form are inclusive.</p>
-        <p>For <a href="https://github.com/AlexeyKutepov/django-metrika#optional-ip-grouping">optional IP grouping</a>, set <code>COUNT_UNIQUE_IPS</code> to <code>True</code> in <code>DJANGO_METRIKA</code>. Each address counts once per selected period. Switch the chart between traffic and unique IPs, or see opens per IP ranked by frequency. Address codes are pseudonymous. Behind a proxy, configure a trusted address resolver.</p>
+        <p>Visit a configured route, then choose <strong>Django Metrika → Traffic</strong> in Django Admin. The default seven-day view and the thirty-day preset include today (UTC). Both dates in the form are inclusive.</p>
+        <p>For <a href="https://github.com/AlexeyKutepov/django-metrika#optional-ip-grouping">optional IP grouping</a>, set <code>COUNT_UNIQUE_IPS</code> to <code>True</code> in <code>DJANGO_METRIKA</code>. Each address counts once per selected period. Behind a proxy, configure a trusted address resolver.</p>
+        <p>The table ranks IPs by number of opens. To save full addresses and show them to superusers, also enable <code>STORE_IP_ADDRESSES</code>. Other staff see ranks only.</p>
         <p>Sign in as a superuser or grant active staff <code>django_metrika.view_dailycount</code>. The read-only dashboard shows all recorded routes. Run <code>collectstatic</code> when deploying the admin.</p>
         <p>For English or Russian, enable <code>USE_I18N</code> and set <code>LANGUAGE_CODE</code> to <code>"en"</code> or <code>"ru"</code>. With Django’s <code>LocaleMiddleware</code>, the report follows the active language for each request.</p>
       </div>

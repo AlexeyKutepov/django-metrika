@@ -11,7 +11,7 @@ def utc_day():
     return datetime.now(timezone.utc).date()
 
 
-def ip_digest(request, resolver):
+def client_address(request, resolver):
     value = resolver(request) if resolver else request.META.get("REMOTE_ADDR")
     if not isinstance(value, str) or "%" in value:
         return None
@@ -21,6 +21,10 @@ def ip_digest(request, resolver):
         return None
     if isinstance(address, IPv6Address) and address.ipv4_mapped:
         address = address.ipv4_mapped
+    return address
+
+
+def ip_digest(address):
     # Stable across days for DISTINCT over arbitrary ranges. Domain-separate
     # the key from other uses of Django's SECRET_KEY.
     return salted_hmac("django_metrika.ip.v1", address.packed, algorithm="sha256").digest()

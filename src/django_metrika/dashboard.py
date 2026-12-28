@@ -39,8 +39,8 @@ class ReportFilters(forms.Form):
 
     def __init__(self, query, today, config):
         data = query.copy()
-        data.setdefault("start", (today - 7 * DAY).isoformat())
-        data.setdefault("end", (today - DAY).isoformat())
+        data.setdefault("start", (today - 6 * DAY).isoformat())
+        data.setdefault("end", today.isoformat())
         super().__init__(data)
         self.today = today
         self.show_ips = config.count_unique_ips
@@ -69,12 +69,11 @@ class ReportFilters(forms.Form):
         if self.ip_chart:
             filters["metric"] = "ips"
         for label, days in ((_("Today"), 1), (_("Last 7 days"), 7), (_("Last 30 days"), 30)):
-            end = self.today if days == 1 else self.today - DAY
-            start = end - (days - 1) * DAY
-            yield label, urlencode(dict(filters, start=start, end=end))
+            start = self.today - (days - 1) * DAY
+            yield label, urlencode(dict(filters, start=start, end=self.today))
 
 
-def _ip_page(filters, period, count):
+def _ip_page(filters, period, count, show_addresses):
     try:
         page = int(filters.data.get("ip_page", 1))
     except ValueError:
@@ -82,15 +81,17 @@ def _ip_page(filters, period, count):
     last = max(1, (count + IP_PAGE_SIZE - 1) // IP_PAGE_SIZE)
     page = min(max(1, page), last)
     offset = (page - 1) * IP_PAGE_SIZE
-    visits = reports._ip_ranking(**period)[offset : offset + IP_PAGE_SIZE]
+    ranking = reports._ip_ranking(**period, include_addresses=show_addresses)
+    visits = ranking[offset : offset + IP_PAGE_SIZE]
     return {
-        "rows": list(enumerate(visits, start=offset + 1)),
+        "show_addresses": show_addresses,
+        "rows": list(visits if show_addresses else enumerate(visits, start=offset + 1)),
         "previous": page - 1 if page > 1 else None,
         "next": page + 1 if page < last else None,
     }
 
 
-def report_data(filters):
+def report_data(filters, *, show_addresses=False):
     """Dates in the UI are inclusive; reports.totals uses an exclusive end."""
     data = filters.cleaned_data
     start, end = data["start"], data["end"] + DAY
@@ -108,7 +109,9 @@ def report_data(filters):
                 for row in reports.ip_totals(**period, group_by=("day",))
                 if row["unique_ips"]
             }
-            ip_totals["ranking"] = _ip_page(filters, period, ip_totals["unique_ips"])
+            ip_totals["ranking"] = _ip_page(
+                filters, period, ip_totals["unique_ips"], show_addresses
+            )
     plotted = daily_ips if filters.ip_chart else counts
     peak = max(plotted.values(), default=0) or 1
     days = []

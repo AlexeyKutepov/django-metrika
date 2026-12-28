@@ -196,3 +196,15 @@ msgstr "Назад"
 
 msgid "Next"
 msgstr "Далее"
+
+msgid "STORE_IP_ADDRESSES must be a boolean."
+msgstr "STORE_IP_ADDRESSES должен иметь значение True или False."
+
+msgid "STORE_IP_ADDRESSES requires COUNT_UNIQUE_IPS."
+msgstr "Для STORE_IP_ADDRESSES необходимо включить COUNT_UNIQUE_IPS."
+
+msgid "IP address"
+msgstr "IP-адрес"
+
+msgid "Address not recorded"
+msgstr "Адрес не записан"

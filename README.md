@@ -4,16 +4,16 @@ Measure traffic on named Django routes. View daily traffic, popular routes, HTTP
 
 Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optional. No JavaScript tracker, analytics cookies, third-party collector or extra service is required.
 
-[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.2.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.2.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
+[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.3.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.3.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
 
-![Django Admin traffic report with optional IP grouping and sample data](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.2.0/docs/dashboard-en.png)
+![Django Admin traffic report with optional IP display and sample data](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.3.0/docs/dashboard-en.png)
 
 ## Install
 
 Install the wheel from GitHub Releases. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.2.0/django_metrika-0.2.0-py3-none-any.whl
+python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.3.0/django_metrika-0.3.0-py3-none-any.whl
 ```
 
 In the consuming project's `settings.py`, choose the named routes and a collection policy:
@@ -34,7 +34,7 @@ python manage.py check
 python manage.py migrate
 ```
 
-If you use Django Admin, run `collectstatic` as part of deployment. Open **Django Metrika → Traffic** as a superuser or grant `django_metrika.view_dailycount` to active staff. Select **Today** to see new traffic. By default the dashboard shows seven completed UTC days.
+If you use Django Admin, run `collectstatic` as part of deployment. Open **Django Metrika → Traffic** as a superuser or grant `django_metrika.view_dailycount` to active staff. The dashboard defaults to the last seven UTC days. Both the seven-day and thirty-day presets include today.
 
 ## English and Russian
 
@@ -64,7 +64,7 @@ def should_count(request, response):
     return getattr(request, "analytics_allowed", False) is True
 ```
 
-Only a literal `True` allows collection. The package stores daily totals keyed by UTC date, route name, method, status and media type. It does not record individual events, paths, query strings, form data or raw IP addresses.
+Only a literal `True` allows collection. The package stores daily totals keyed by UTC date, route name, method, status and media type. It does not record individual events, paths, query strings or form data. IP processing is off by default.
 
 ## Optional IP grouping
 
@@ -76,9 +76,13 @@ DJANGO_METRIKA["COUNT_UNIQUE_IPS"] = True
 
 By default the middleware reads `REMOTE_ADDR` and ignores forwarded headers. Behind a reverse proxy, set `IP_RESOLVER` to a dotted path to a synchronous function taking `request` and returning a trusted client address string or `None`. Never trust a client-supplied forwarding header. The resolver runs only after the collection policy allows counting.
 
-The report counts one IP once across the filtered period, even across routes and days. Click **Traffic** or **Unique IPs** to switch the chart. The ranked table shows opens per address with report-local numbers. Shared addresses and changing addresses make IP counts different from unique people. Missing, invalid and historical addresses contribute to traffic only.
+The report counts one IP once across the filtered period, even across routes and days. Click **Traffic** or **Unique IPs** to switch the chart. The ranked table shows opens per address with report-local numbers by default. Shared addresses and changing addresses make IP counts different from unique people. Requests without a valid IP contribute to traffic only.
 
 The feature is off by default. It adds database writes and stores counts per daily bucket and keyed HMAC-SHA256 digest. These are linkable pseudonyms. Keep the same Django `SECRET_KEY` across workers: rotation splits counts across keys. Pruning deletes associated IP counts. Use the same database for both models.
+
+### Show IP addresses to superusers
+
+With IP grouping enabled, add `DJANGO_METRIKA["STORE_IP_ADDRESSES"] = True` to store normalized IPv4 and IPv6 addresses. Superusers see them in **Traffic by IP**. Other report viewers see ranks only. Groups without an address in the selected range show **Address not recorded**. Disabling storage hides addresses and stops new writes to the address field. Pruning removes them with the daily counters.
 
 ## Reports without admin
 

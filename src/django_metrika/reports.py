@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from django.db.models import Count, Sum
+from django.db.models import Count, Max, Sum
 from django.utils.translation import gettext as _
 
 from .models import DailyCount
@@ -62,13 +62,16 @@ def ip_totals(*, start, end, group_by=None, **filters):
     return _grouped(counts, group_by, **metrics)
 
 
-def _ip_ranking(*, start, end, **filters):
-    """Group in SQL and return only visit counts, never stable address keys."""
-    return (
+def _ip_ranking(*, start, end, include_addresses=False, **filters):
+    """Only select literal addresses for an authorized admin report."""
+    ranking = (
         _counts(start=start, end=end, **filters)
         .filter(ip_counts__isnull=False)
         .values("ip_counts__digest")
         .annotate(visits=Sum("ip_counts__count"))
         .order_by("-visits", "ip_counts__digest")
-        .values_list("visits", flat=True)
     )
+    if include_addresses:
+        # A digest can span both older NULL addresses and newly recorded ones.
+        return ranking.annotate(address=Max("ip_counts__address")).values_list("address", "visits")
+    return ranking.values_list("visits", flat=True)

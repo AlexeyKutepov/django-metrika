@@ -101,18 +101,24 @@
       {% if report.ips.ranking %}
         <section id="metrika-ips" aria-labelledby="metrika-ip-title">
           <h2 id="metrika-ip-title">{% translate "Traffic by IP" %}</h2>
-          <p class="metrika-note">{% translate "Numbers show the rank in this report only. They are not permanent identifiers." %}</p>
+          {% if not report.ips.ranking.show_addresses %}
+            <p class="metrika-note">{% translate "Numbers show the rank in this report only. They are not permanent identifiers." %}</p>
+          {% endif %}
           <table>
             <thead>
               <tr>
-                <th scope="col">{% translate "IP rank" %}</th>
+                <th scope="col">{% if report.ips.ranking.show_addresses %}{% translate "IP address" %}{% else %}{% translate "IP rank" %}{% endif %}</th>
                 <th scope="col" class="metrika-number">{% translate "Page opens" %}</th>
               </tr>
             </thead>
             <tbody>
-              {% for rank, visits in report.ips.ranking.rows %}
+              {% for label, visits in report.ips.ranking.rows %}
                 <tr>
-                  <th scope="row">{% blocktranslate %}IP #{{ rank }}{% endblocktranslate %}</th>
+                  {% if report.ips.ranking.show_addresses %}
+                    <th scope="row">{% if label %}<bdi dir="ltr">{{ label }}</bdi>{% else %}{% translate "Address not recorded" %}{% endif %}</th>
+                  {% else %}
+                    <th scope="row">{% blocktranslate with rank=label %}IP #{{ rank }}{% endblocktranslate %}</th>
+                  {% endif %}
                   <td class="metrika-number">{{ visits }}</td>
                 </tr>
               {% endfor %}

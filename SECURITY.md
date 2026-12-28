@@ -12,3 +12,4 @@ Use [GitHub private reporting](https://github.com/AlexeyKutepov/django-metrika/s
 - Keep route names static and non-sensitive. Only configured dimensions are stored. No access logs are imported. The host application's logging, backups, consent rules and pruning schedule are managed separately.
 - A custom `POLICY` is trusted application code and receives live Django objects. Do not import a policy from request input. Only the boolean `True` authorizes counting.
 - Optional IP grouping stores linkable pseudonymous address digests. Protect the database, backups and Django secret. Only use an `IP_RESOLVER` that verifies the proxy boundary. Forwarding headers received directly from clients are untrusted.
+- `STORE_IP_ADDRESSES` additionally stores full IP addresses. Only superusers can see them on the dashboard with this option enabled. Restrict database and backup access separately. Disabling the option does not erase existing rows.
