@@ -1,6 +1,6 @@
 # Подготовка дистрибутива
 
-GitHub Actions собирает sdist и wheel в отдельном задании, проверяет их и сохраняет как `distributions` на 14 дней. Все варианты матрицы устанавливают один и тот же wheel. Workflow не имеет прав публикации на PyPI.
+В `tests.yml` GitHub Actions собирает sdist и wheel, проверяет их и сохраняет как `distributions` на 14 дней. Все варианты матрицы устанавливают один и тот же wheel. Публикация на PyPI вынесена в отдельный workflow `publish.yml` с ручным запуском.
 
 ## Локальная проверка
 
@@ -19,9 +19,26 @@ check-wheel-contents --ignore W004 --package src/django_metrika dist/candidate
 
 Установите wheel по точному пути в чистое окружение и запустите обе тестовые конфигурации по [инструкции](../CONTRIBUTING.md). Проверьте `pip check`, `django check`, `makemigrations --check --dry-run` и `findstatic django_metrika/report.css` с `--settings=tests.admin_settings`. Проверьте, что миграции, шаблон отчёта, CSS, русская локаль `.mo` и MIT-лицензия входят в wheel.
 
-## Перед публикацией
+## Настройка PyPI для первого выпуска
 
-1. Сверьте версию `pyproject.toml`, README и changelog. Подтвердите доступ к имени `django-metrika` на PyPI. Отсутствие проекта в публичном индексе не резервирует имя.
-2. Убедитесь, что все проверки прошли на нужном коммите. Сохраните два проверенных файла из одного запуска и их SHA-256. Не смешивайте архивы предыдущих версий.
-3. Для публикации через GitHub Actions отдельно настройте PyPI Trusted Publishing с защищённым окружением и точным именем workflow. Не помещайте токены в исходники. При необходимости сначала проверьте установку через TestPyPI.
-4. После публикации сверьте хеши и установите точную версию в чистое окружение. Проверьте `migrate`, сбор посещаемости и отображение отчёта.
+Владелец проекта должен [зарегистрироваться на PyPI](https://pypi.org/account/register/), подтвердить адрес почты и включить двухфакторную аутентификацию. Сохраните коды восстановления в защищённом месте.
+
+В разделе [Publishing](https://pypi.org/manage/account/publishing/) выберите **Add a new pending publisher → GitHub** и нажмите **Add** после заполнения:
+
+| Поле | Значение |
+|---|---|
+| PyPI Project Name | `django-metrika` |
+| Owner | `AlexeyKutepov` |
+| Repository name | `django-metrika` |
+| Workflow name | `publish.yml` |
+| Environment name | `pypi` |
+
+В GitHub окружение `pypi` разрешает публикацию только из ветки `main`. GitHub Actions получает краткосрочное разрешение через Trusted Publishing. Пароли и долгосрочные токены в репозитории не нужны. Имя на PyPI резервируется только при успешном создании проекта.
+
+## Выпуск из GitHub Releases
+
+1. Сверьте версию `pyproject.toml`, README и changelog. Дождитесь успешного CI на выпускаемом коммите.
+2. Прикрепите к релизу GitHub с тегом `v<version>` оба файла из одного запуска `distributions` и файл `SHA256SUMS`. В каталоге с двумя архивами выполните `sha256sum *.whl *.tar.gz > SHA256SUMS` (GNU coreutils, окончания строк LF).
+3. Укажите версию без `v` и результат `sha256sum SHA256SUMS` в `VERSION` и `MANIFEST_SHA256` в `.github/workflows/publish.yml`. Отправьте изменения в `main`.
+4. В [Publish to PyPI](https://github.com/AlexeyKutepov/django-metrika/actions/workflows/publish.yml) выберите **Run workflow** для `main`. Снятый флажок запускает только сверку архивов с контрольными суммами. Для загрузки запустите workflow с флажком **Upload the verified GitHub release to PyPI**. Пересборки нет.
+5. Сверьте SHA-256 обоих файлов на PyPI с `SHA256SUMS`. В чистом окружении выполните `python -m pip install --index-url https://pypi.org/simple django-metrika==<version>` с номером версии вместо `<version>`. Проверьте `pip check`, `migrate`, сбор посещаемости и отображение отчёта.

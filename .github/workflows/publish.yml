@@ -1,0 +1,62 @@
+name: Publish to PyPI
+run-name: ${{ inputs.publish && 'Publish to PyPI' || 'Verify release files' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload the verified GitHub release to PyPI
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency: pypi
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      VERSION: "0.1.0"
+      MANIFEST_SHA256: d88d76b747208fd091fd0dfc7fbb9d7f164386e33d9d8e667058d3f677ae57bc
+    steps:
+      - name: Fetch and verify the tested release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          wheel="django_metrika-${VERSION}-py3-none-any.whl"
+          sdist="django_metrika-${VERSION}.tar.gz"
+          gh release download "v${VERSION}" --repo "$GITHUB_REPOSITORY" \
+            --pattern SHA256SUMS --pattern "$wheel" --pattern "$sdist"
+          echo "$MANIFEST_SHA256  SHA256SUMS" | sha256sum --check --strict
+          sha256sum "$wheel" "$sdist" | diff -u SHA256SUMS -
+          mkdir dist
+          mv "$wheel" "$sdist" dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.publish
+        with:
+          name: verified-distributions
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: verify
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/django-metrika/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
