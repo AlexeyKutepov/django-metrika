@@ -4,16 +4,16 @@ Measure traffic on named Django routes. View daily traffic, popular routes, HTTP
 
 Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optional. No JavaScript tracker, analytics cookies, third-party collector or extra service is required.
 
-[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.3.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.3.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
+[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.4.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.4.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
 
-![Django Admin traffic report with optional IP display and sample data](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.3.0/docs/dashboard-en.png)
+![Django Admin report with synthetic IP addresses and sample country shares](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.4.0/docs/dashboard-en.png)
 
 ## Install
 
 Install the wheel from GitHub Releases. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.3.0/django_metrika-0.3.0-py3-none-any.whl
+python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.4.0/django_metrika-0.4.0-py3-none-any.whl
 ```
 
 In the consuming project's `settings.py`, choose the named routes and a collection policy:
@@ -83,6 +83,22 @@ The feature is off by default. It adds database writes and stores counts per dai
 ### Show IP addresses to superusers
 
 With IP grouping enabled, add `DJANGO_METRIKA["STORE_IP_ADDRESSES"] = True` to store normalized IPv4 and IPv6 addresses. Superusers see them in **Traffic by IP**. Other report viewers see ranks only. Groups without an address in the selected range show **Address not recorded**. Disabling storage hides addresses and stops new writes to the address field. Pruning removes them with the daily counters.
+
+### Countries and flags
+
+Install `python -m pip install "maxminddb>=2.6,<4"` and extract the [DB-IP Country Lite MMDB](https://db-ip.com/db/download/ip-to-country-lite) outside your public directory. Configure the local file and run `python manage.py collectstatic --noinput` to deploy the flag sprite and stylesheet.
+
+```python
+DJANGO_METRIKA.update(
+    COUNT_UNIQUE_IPS=True,
+    STORE_IP_ADDRESSES=True,
+    DBIP_COUNTRY_PATH="/srv/geo/dbip-country-lite.mmdb",
+)
+```
+
+Every report viewer sees a country beside each address or rank. The chart counts each distinct IP once across **all** filtered pages, routes and days, regardless of opens. Unknown countries remain in the denominator. Expand **Other countries** for individual shares beyond the top six.
+
+Lookups run locally when viewing the report, once per distinct IP, including previously stored addresses. Locations are approximate and may change when you replace the database. Refresh it periodically. No database is bundled with the library. [IP Geolocation by DB-IP](https://db-ip.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The local SVG sprite is adapted from [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) 1.6.20 (MIT).
 
 ## Reports without admin
 

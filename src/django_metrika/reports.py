@@ -63,7 +63,7 @@ def ip_totals(*, start, end, group_by=None, **filters):
 
 
 def _ip_ranking(*, start, end, include_addresses=False, **filters):
-    """Only select literal addresses for an authorized admin report."""
+    """Group once per digest before pagination or local country lookup."""
     ranking = (
         _counts(start=start, end=end, **filters)
         .filter(ip_counts__isnull=False)

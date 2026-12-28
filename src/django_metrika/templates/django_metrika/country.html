@@ -1,0 +1,7 @@
+{% load static %}
+<span class="metrika-country">
+  {% if country.code %}
+    <svg class="metrika-flag" width="24" height="16" aria-hidden="true"><use href="{% static 'django_metrika/flags.svg' %}#{{ country.code }}"/></svg>
+  {% endif %}
+  {{ country.name }}
+</span>

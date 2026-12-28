@@ -99,8 +99,13 @@
         <p class="metrika-note">{% translate "Repeat requests count separately. A dash means no data was recorded." %}</p>
       </section>
       {% if report.ips.ranking %}
+        {% with countries=report.ips.ranking.countries %}
+        <div{% if countries %} class="metrika-geo"{% endif %}>
         <section id="metrika-ips" aria-labelledby="metrika-ip-title">
           <h2 id="metrika-ip-title">{% translate "Traffic by IP" %}</h2>
+          {% if report.ips.ranking.countries_unavailable %}
+            <p class="metrika-notice">{% translate "Country data is unavailable. Check the local DB-IP database and maxminddb installation." %}</p>
+          {% endif %}
           {% if not report.ips.ranking.show_addresses %}
             <p class="metrika-note">{% translate "Numbers show the rank in this report only. They are not permanent identifiers." %}</p>
           {% endif %}
@@ -108,17 +113,19 @@
             <thead>
               <tr>
                 <th scope="col">{% if report.ips.ranking.show_addresses %}{% translate "IP address" %}{% else %}{% translate "IP rank" %}{% endif %}</th>
+                {% if countries %}<th scope="col">{% translate "Country" %}</th>{% endif %}
                 <th scope="col" class="metrika-number">{% translate "Page opens" %}</th>
               </tr>
             </thead>
             <tbody>
-              {% for label, visits in report.ips.ranking.rows %}
+              {% for label, visits, country in report.ips.ranking.rows %}
                 <tr>
                   {% if report.ips.ranking.show_addresses %}
                     <th scope="row">{% if label %}<bdi dir="ltr">{{ label }}</bdi>{% else %}{% translate "Address not recorded" %}{% endif %}</th>
                   {% else %}
                     <th scope="row">{% blocktranslate with rank=label %}IP #{{ rank }}{% endblocktranslate %}</th>
                   {% endif %}
+                  {% if countries %}<td>{% include "django_metrika/country.html" %}</td>{% endif %}
                   <td class="metrika-number">{{ visits }}</td>
                 </tr>
               {% endfor %}
@@ -129,6 +136,11 @@
             {% if report.ips.ranking.next %}<a href="{% querystring ip_page=report.ips.ranking.next %}#metrika-ips">{% translate "Next" %}</a>{% endif %}
           </div>
         </section>
+        {% if countries %}
+          {% include "django_metrika/countries.html" %}
+        {% endif %}
+        </div>
+        {% endwith %}
       {% endif %}
     {% endif %}
     <div class="metrika-groups">

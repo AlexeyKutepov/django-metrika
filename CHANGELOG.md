@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — 2026-12-28
+
+- Add optional offline DB-IP country lookup for stored IPv4 and IPv6 addresses, local SVG flags and a chart of unique IP shares across the full filtered period.
+- Install the `countries` extra or `maxminddb`, set `DBIP_COUNTRY_PATH` and run `collectstatic`. No schema change from 0.3.0.
+
 ## 0.3.0 — 2026-12-28
 
 - Include today (UTC) in the default report and the last 7 and 30 days.

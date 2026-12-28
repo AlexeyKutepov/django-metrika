@@ -2,7 +2,7 @@
 
 Серверная статистика посещаемости для Django-приложений. Библиотека измеряет посещаемость именованных маршрутов, показывает отчёты в Django Admin и предоставляет Python API. Поддерживает WSGI и ASGI.
 
-**Версия 0.3.0** · [English documentation](README.md) · [Страница библиотеки](https://alexeykutepov.github.io/django-metrika/)
+**Версия 0.4.0** · [English documentation](README.md) · [Страница библиотеки](https://alexeykutepov.github.io/django-metrika/)
 
 ![Посещаемость на демонстрационных данных в Django Admin](docs/dashboard.png)
 
@@ -11,7 +11,7 @@
 Нужны Django 5.2 или 6.0 и совместимая версия Python (от 3.10 для Django 5.2, от 3.12 для Django 6.0). Для PostgreSQL установите драйвер своего проекта.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.3.0/django_metrika-0.3.0-py3-none-any.whl
+python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.4.0/django_metrika-0.4.0-py3-none-any.whl
 ```
 
 В `settings.py` проекта укажите собственные имена маршрутов и условие сбора:
@@ -53,6 +53,22 @@ DJANGO_METRIKA["COUNT_UNIQUE_IPS"] = True
 Опция выключена по умолчанию. При включении сохраняются псевдонимы адресов (HMAC-SHA256 с ключом, производным от `SECRET_KEY`) и число открытий для каждого дневного счётчика. Смена ключа разделит статистику IP. Обе модели должны находиться в одной БД. Очистка дневных счётчиков удаляет связанные записи IP. Для старых открытий и запросов без корректного адреса доступна только общая посещаемость.
 
 Чтобы видеть адреса в разделе «Посещаемость по IP», дополнительно задайте `DJANGO_METRIKA["STORE_IP_ADDRESSES"] = True`. В базе будут храниться полные IPv4 и IPv6. В отчёте они доступны только суперпользователю. Остальные сотрудники видят номера. Если для группы в выборке нет адреса, показано «Адрес не записан». Отключение опции скрывает адреса и прекращает их сохранение. Удаляются они вместе с дневными счётчиками.
+
+### Страны и флаги
+
+Установите `python -m pip install "maxminddb>=2.6,<4"`, распакуйте [DB-IP Country Lite в формате MMDB](https://db-ip.com/db/download/ip-to-country-lite) вне публичной директории и укажите путь к файлу. Выполните `python manage.py collectstatic --noinput` для обновления стилей и флагов.
+
+```python
+DJANGO_METRIKA.update(
+    COUNT_UNIQUE_IPS=True,
+    STORE_IP_ADDRESSES=True,
+    DBIP_COUNTRY_PATH="/srv/geo/dbip-country-lite.mmdb",
+)
+```
+
+Страна отображается рядом с IP или его номером. Диаграмма считает каждый IP один раз за весь период с учётом фильтров, независимо от числа открытий и страницы таблицы. Группа «Не определена» входит в общий итог. Раскройте «Другие страны», чтобы увидеть доли стран за пределами первой шестёрки.
+
+Страна определяется приблизительно при просмотре отчёта, в том числе для ранее сохранённых адресов. Данные не отправляются во внешние сервисы. Периодически обновляйте базу: от её версии зависят и исторические отчёты. База в пакет не входит. [IP Geolocation by DB-IP](https://db-ip.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Флаги адаптированы из [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) 1.6.20 (MIT).
 
 ## Django Admin
 

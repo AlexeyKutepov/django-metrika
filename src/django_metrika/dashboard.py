@@ -7,6 +7,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from . import reports
+from .countries import country_page
 from .models import DailyCount
 
 DAY = timedelta(days=1)
@@ -44,6 +45,7 @@ class ReportFilters(forms.Form):
         super().__init__(data)
         self.today = today
         self.show_ips = config.count_unique_ips
+        self.country_path = config.dbip_country_path
         self.ip_chart = self.show_ips and data.get("metric") == "ips"
         for field in ("start", "end"):
             self.fields[field].widget.attrs["max"] = today.isoformat()
@@ -81,14 +83,23 @@ def _ip_page(filters, period, count, show_addresses):
     last = max(1, (count + IP_PAGE_SIZE - 1) // IP_PAGE_SIZE)
     page = min(max(1, page), last)
     offset = (page - 1) * IP_PAGE_SIZE
-    ranking = reports._ip_ranking(**period, include_addresses=show_addresses)
-    visits = ranking[offset : offset + IP_PAGE_SIZE]
-    return {
+    result = {
         "show_addresses": show_addresses,
-        "rows": list(visits if show_addresses else enumerate(visits, start=offset + 1)),
         "previous": page - 1 if page > 1 else None,
         "next": page + 1 if page < last else None,
     }
+    if filters.country_path:
+        ranking = reports._ip_ranking(**period, include_addresses=True)
+        geo = country_page(filters.country_path, ranking, offset, IP_PAGE_SIZE, show_addresses)
+        if geo is not None:
+            result["rows"], result["countries"] = geo
+            return result
+        result["countries_unavailable"] = True
+    ranking = reports._ip_ranking(**period, include_addresses=show_addresses)
+    visits = ranking[offset : offset + IP_PAGE_SIZE]
+    pairs = visits if show_addresses else enumerate(visits, start=offset + 1)
+    result["rows"] = [(label, count, None) for label, count in pairs]
+    return result
 
 
 def report_data(filters, *, show_addresses=False):

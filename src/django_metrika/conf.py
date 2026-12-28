@@ -2,6 +2,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from inspect import signature
+from pathlib import Path
 
 from asgiref.sync import iscoroutinefunction
 from django.conf import settings
@@ -23,6 +24,7 @@ OPTIONS = {
     "RETENTION_DAYS",
     "COUNT_UNIQUE_IPS",
     "STORE_IP_ADDRESSES",
+    "DBIP_COUNTRY_PATH",
     "IP_RESOLVER",
 }
 
@@ -38,6 +40,7 @@ class Config:
     retention_days: int
     count_unique_ips: bool
     store_ip_addresses: bool
+    dbip_country_path: Path | None
     ip_resolver: Callable | None
 
 
@@ -92,6 +95,11 @@ def get_config():
         _invalid(_("STORE_IP_ADDRESSES must be a boolean."))
     if store_ips and not count_ips:
         _invalid(_("STORE_IP_ADDRESSES requires COUNT_UNIQUE_IPS."))
+    country_path = options.get("DBIP_COUNTRY_PATH")
+    if country_path is not None:
+        if not store_ips or not isinstance(country_path, (str, Path)) or not country_path:
+            _invalid(_("DBIP_COUNTRY_PATH requires a file path and STORE_IP_ADDRESSES."))
+        country_path = Path(country_path)
     if type(enabled) is not bool:
         _invalid(_("ENABLED must be a boolean."))
     if type(days) is not int or not 1 <= days <= 36500:
@@ -134,5 +142,6 @@ def get_config():
         retention_days=days,
         count_unique_ips=count_ips,
         store_ip_addresses=store_ips,
+        dbip_country_path=country_path,
         ip_resolver=_ip_resolver(options.get("IP_RESOLVER")),
     )

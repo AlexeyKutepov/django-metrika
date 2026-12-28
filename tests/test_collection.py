@@ -39,6 +39,8 @@ class ConfigurationTests(SimpleTestCase):
             {"RETENTION_DAYS": True},
             {"COUNT_UNIQUE_IPS": "false"},
             {"STORE_IP_ADDRESSES": True},
+            {"DBIP_COUNTRY_PATH": "dbip.mmdb"},
+            {"COUNT_UNIQUE_IPS": True, "STORE_IP_ADDRESSES": True, "DBIP_COUNTRY_PATH": True},
             {"COUNT_UNIQUE_IPS": True, "STORE_IP_ADDRESSES": "false"},
             {"IP_RESOLVER": "tests.test_collection.allowed"},
             {"ENABLE": True},

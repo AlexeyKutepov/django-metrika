@@ -1,4 +1,5 @@
 from datetime import date
+from importlib.util import find_spec
 from unittest import skipUnless
 from unittest.mock import patch
 
@@ -205,7 +206,7 @@ class DashboardTests(TestCase):
             report = page.context["report"]
             self.assertEqual(report["total"], 20)
             self.assertEqual(report["ips"]["unique_ips"], 11)
-            self.assertEqual(report["ips"]["ranking"]["rows"][0], (1, 6))
+            self.assertEqual(report["ips"]["ranking"]["rows"][0], (1, 6, None))
             self.assertEqual(report["days"][0]["current"], 11)
             self.assertEqual(report["days"][0]["traffic"], 12)
             self.assertIsNone(report["days"][2]["unique_ips"])
@@ -215,7 +216,7 @@ class DashboardTests(TestCase):
             filtered = self.client.get(self.url, {"route": "list", "method": "POST", "ip_page": 99})
             ips = filtered.context["report"]["ips"]
             self.assertEqual(ips["unique_ips"], 1)
-            self.assertEqual(ips["ranking"]["rows"], [(1, 3)])
+            self.assertEqual(ips["ranking"]["rows"], [(1, 3, None)])
             old = self.client.get(self.url, {"start": "2026-01-01", "end": "2026-01-01"})
             self.assertContains(old, "Уникальные IP: <strong>—</strong>")
             self.assertNotContains(old, "IP №1")
@@ -235,7 +236,7 @@ class DashboardTests(TestCase):
             self.assertContains(page, "2001:db8::10", count=1)
             self.assertNotContains(page, "IP №")
             self.assertEqual(
-                page.context["report"]["ips"]["ranking"]["rows"], [("2001:db8::10", 2)]
+                page.context["report"]["ips"]["ranking"]["rows"], [("2001:db8::10", 2, None)]
             )
             old = self.client.get(self.url, {"route": "list"})
             self.assertContains(old, "Адрес не записан")
@@ -243,7 +244,85 @@ class DashboardTests(TestCase):
             self.client.force_login(self.viewer)
             page = self.client.get(self.url, {"show_addresses": "true"})
             self.assertNotContains(page, "2001:db8::10")
-            self.assertEqual(page.context["report"]["ips"]["ranking"]["rows"], [(1, 2)])
+            self.assertEqual(page.context["report"]["ips"]["ranking"]["rows"], [(1, 2, None)])
         with self.settings(DJANGO_METRIKA={"COUNT_UNIQUE_IPS": True}):
             self.client.force_login(self.root)
             self.assertNotContains(self.client.get(self.url), "2001:db8::10")
+
+    @skipUnless(find_spec("maxminddb"), "Requires countries extra")
+    def test_country_shares_use_all_filtered_ips_once_and_never_expose_addresses_to_staff(self):
+        codes = ["DE", "DE", "DE", "FR", "CA", "JP", "BR", "AU", "NO", "BE", "IT"]
+        records = {
+            f"192.0.2.{i}": {"country": {"iso_code": code, "names": {"en": code}}}
+            for i, code in enumerate(codes, 1)
+        }
+        records["192.0.2.1"]["country"]["names"]["ru"] = "Германия"
+        for i in [2, 3]:
+            records[f"192.0.2.{i}"] = records["192.0.2.1"]
+        for i in range(1, 13):
+            DailyIPCount.objects.create(
+                bucket=DailyCount.objects.get(day=date(2026, 1, 14)),
+                digest=bytes([i]) * 32,
+                address=f"192.0.2.{i}" if i < 12 else None,
+                count=i,
+            )
+        DailyIPCount.objects.create(
+            bucket=DailyCount.objects.get(day=date(2026, 1, 9)),
+            digest=bytes([1]) * 32,
+            address="192.0.2.1",
+            count=50,
+        )
+        config = {
+            "COUNT_UNIQUE_IPS": True,
+            "STORE_IP_ADDRESSES": True,
+            "DBIP_COUNTRY_PATH": "test.mmdb",
+        }
+        with (
+            self.settings(DJANGO_METRIKA=config),
+            override("ru"),
+            patch("maxminddb.open_database") as db,
+        ):
+            db.return_value.__enter__.return_value.get.side_effect = records.get
+            self.client.force_login(self.root)
+            page = self.client.get(self.url)
+            self.assertContains(page, "Уникальные IP по странам")
+            self.assertContains(page, "flags.svg#DE")
+            self.assertContains(page, "Германия")
+            self.assertContains(page, "25,0%")
+            ranking = page.context["report"]["ips"]["ranking"]
+            self.assertEqual(
+                ranking["rows"][0], ("192.0.2.1", 51, {"code": "DE", "name": "Германия"})
+            )
+            geo = ranking["countries"]
+            self.assertEqual(geo["total"], 12)
+            self.assertEqual(geo["slices"][0]["count"], 3)
+            self.assertEqual(geo["slices"][-1]["name"], "Не определена")
+            self.assertEqual(sum(r["count"] for r in geo["rest"]), 3)
+            self.assertAlmostEqual(sum(r["share"] for r in geo["slices"]), 100)
+            self.client.force_login(self.viewer)
+            second = self.client.get(self.url, {"ip_page": 2, "metric": "ips"})
+            self.assertNotContains(second, "192.0.2.")
+            self.assertContains(second, "IP №11")
+            self.assertEqual(second.context["report"]["ips"]["ranking"]["countries"], geo)
+            filtered = self.client.get(self.url, {"route": "list"})
+            single = filtered.context["report"]["ips"]["ranking"]["countries"]
+            self.assertEqual(single["total"], 1)
+            self.assertEqual(single["slices"][0]["share"], 100)
+
+    def test_unavailable_country_database_keeps_ip_report_usable(self):
+        DailyIPCount.objects.create(
+            bucket=DailyCount.objects.get(day=date(2026, 1, 14)),
+            digest=b"x" * 32,
+            address="192.0.2.1",
+        )
+        self.client.force_login(self.root)
+        config = {
+            "COUNT_UNIQUE_IPS": True,
+            "STORE_IP_ADDRESSES": True,
+            "DBIP_COUNTRY_PATH": "missing.mmdb",
+        }
+        with self.settings(DJANGO_METRIKA=config):
+            page = self.client.get(self.url)
+            self.assertContains(page, "Country data is unavailable")
+            self.assertContains(page, "192.0.2.1")
+            self.assertNotContains(page, "missing.mmdb")

@@ -208,3 +208,24 @@ msgstr "IP-адрес"
 
 msgid "Address not recorded"
 msgstr "Адрес не записан"
+
+msgid "DBIP_COUNTRY_PATH requires a file path and STORE_IP_ADDRESSES."
+msgstr "Для DBIP_COUNTRY_PATH укажите путь к файлу и включите STORE_IP_ADDRESSES."
+
+msgid "Country"
+msgstr "Страна"
+
+msgid "Unknown country"
+msgstr "Не определена"
+
+msgid "Unique IPs by country"
+msgstr "Уникальные IP по странам"
+
+msgid "Other countries"
+msgstr "Другие страны"
+
+msgid "Approximate location by IP."
+msgstr "Страна определена по IP приблизительно."
+
+msgid "Country data is unavailable. Check the local DB-IP database and maxminddb installation."
+msgstr "Данные о странах недоступны. Проверьте локальную базу DB-IP и установку maxminddb."
