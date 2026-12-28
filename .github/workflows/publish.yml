@@ -21,8 +21,8 @@ jobs:
     permissions:
       contents: read
     env:
-      VERSION: "0.2.0"
-      MANIFEST_SHA256: 732d14bb80cc3e835f51b20875ddd641f125100ef81cafb8ff132a2fac4ed797
+      VERSION: "0.3.0"
+      MANIFEST_SHA256: 15418ea9873e3aa0aad245b473831181b324bbe601ed7481885c58daa04b4dae
     steps:
       - name: Fetch and verify the tested release assets
         env:
