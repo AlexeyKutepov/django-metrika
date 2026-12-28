@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.translation import override
 
-from django_metrika.models import DailyCount
+from django_metrika.models import DailyCount, DailyIPCount
 
 
 @skipUnless(apps.is_installed("django.contrib.admin"), "Requires tests.admin_settings")
@@ -165,3 +165,38 @@ class DashboardTests(TestCase):
             response = self.client.get(self.url, {"route": "detail"})
         self.assertContains(response, "Collection is off")
         self.assertEqual(response.context["report"]["total"], 3)
+
+    def test_unique_ips_and_ranks_follow_filters_and_hide_address_keys(self):
+        self.client.force_login(self.viewer)
+        digest = b"x" * 32
+        for day, count in [(8, 2), (9, 3), (14, 1)]:
+            bucket = DailyCount.objects.get(day=date(2026, 1, day))
+            DailyIPCount.objects.create(bucket=bucket, digest=digest, count=count)
+        for i in range(10):
+            DailyIPCount.objects.create(
+                bucket=DailyCount.objects.get(day=date(2026, 1, 8)), digest=bytes([i]) * 32
+            )
+        with self.settings(DJANGO_METRIKA={"COUNT_UNIQUE_IPS": True}), override("ru"):
+            page = self.client.get(self.url, {"metric": "ips"})
+            self.assertContains(page, "Уникальные IP по дням")
+            self.assertContains(page, "IP №1<")
+            self.assertContains(page, "Открытий с данными об IP: 16 из 20")
+            self.assertNotContains(page, digest.decode())
+            self.assertNotContains(page, digest.hex())
+            report = page.context["report"]
+            self.assertEqual(report["total"], 20)
+            self.assertEqual(report["ips"]["unique_ips"], 11)
+            self.assertEqual(report["ips"]["ranking"]["rows"][0], (1, 6))
+            self.assertEqual(report["days"][0]["current"], 11)
+            self.assertEqual(report["days"][0]["traffic"], 12)
+            self.assertIsNone(report["days"][2]["unique_ips"])
+            second = self.client.get(self.url, {"ip_page": 2, "metric": "ips"})
+            self.assertContains(second, "IP №11")
+            self.assertNotContains(second, "IP №1<")
+            filtered = self.client.get(self.url, {"route": "list", "method": "POST", "ip_page": 99})
+            ips = filtered.context["report"]["ips"]
+            self.assertEqual(ips["unique_ips"], 1)
+            self.assertEqual(ips["ranking"]["rows"], [(1, 3)])
+            old = self.client.get(self.url, {"start": "2026-01-01", "end": "2026-01-01"})
+            self.assertContains(old, "Уникальные IP: <strong>—</strong>")
+            self.assertNotContains(old, "IP №1")

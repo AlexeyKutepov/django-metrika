@@ -6,18 +6,19 @@ from unittest import skipUnless
 from django.db import connection
 from django.test import TransactionTestCase
 
-from django_metrika.models import DailyCount
+from django_metrika.models import DailyCount, DailyIPCount
 
 WRITER = """
 import django
 django.setup()
 from datetime import date
 from django_metrika.rules import CounterKey
-from django_metrika.storage import increment
+from django_metrika.storage import increment, increment_ip
 
 key = CounterKey(date(2026, 1, 1), 'home', 'GET', 200, 'text/html')
 for _ in range(500):
     increment(key)
+    increment_ip(key, b'x' * 32)
 """
 
 
@@ -34,3 +35,4 @@ class ConcurrentWrites(TransactionTestCase):
                     worker.kill()
                     worker.wait()
         self.assertEqual(DailyCount.objects.get().count, 1000)
+        self.assertEqual(DailyIPCount.objects.get().count, 1000)

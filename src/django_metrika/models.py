@@ -22,3 +22,17 @@ class DailyCount(models.Model):
                 name="metrika_daily_key",
             ),
         )
+
+
+class DailyIPCount(models.Model):
+    """One pseudonymous address per daily traffic bucket, never a request log."""
+
+    bucket = models.ForeignKey(DailyCount, on_delete=models.CASCADE, related_name="ip_counts")
+    digest = models.BinaryField(max_length=32)
+    count = models.PositiveBigIntegerField(default=1)
+
+    class Meta:
+        default_permissions = ()
+        constraints = (
+            models.UniqueConstraint(fields=("bucket", "digest"), name="metrika_bucket_ip"),
+        )

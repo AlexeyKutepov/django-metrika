@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-28
+
+- Add opt-in unique IP counts across filtered periods and days, a single-series chart switch and a paginated, report-local IP ranking.
+- Add `reports.ip_totals()` and a configurable trusted client address resolver. The default ignores forwarded headers.
+- Keep existing traffic totals. Run `migrate` and `collectstatic`, then set `COUNT_UNIQUE_IPS` to `True` to start grouping. Previously collected traffic has no IP data.
+
 ## 0.1.0 — 2026-12-26
 
 First public release. Install the wheel from GitHub Releases.

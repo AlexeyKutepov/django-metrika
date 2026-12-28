@@ -28,7 +28,8 @@ class Command(BaseCommand):
             }
         removed = 0
         while ids := list(expired.values_list("pk", flat=True)[:500]):
-            removed += expired.filter(pk__in=ids).delete()[0]
+            _total, deleted = expired.filter(pk__in=ids).delete()
+            removed += deleted.get(DailyCount._meta.label, 0)
         return _("Rows deleted before %(cutoff)s: %(count)d.") % {
             "count": removed,
             "cutoff": cutoff,

@@ -4,7 +4,7 @@ from django.core.checks import run_checks
 from django.db import OperationalError
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 
-from django_metrika.models import DailyCount
+from django_metrika.models import DailyCount, DailyIPCount
 
 PAGES = {
     "ENABLED": True,
@@ -37,6 +37,8 @@ class ConfigurationTests(SimpleTestCase):
             {"POLICY": "tests.urls.inventory"},
             {"POLICY": "tests.urls.missing"},
             {"RETENTION_DAYS": True},
+            {"COUNT_UNIQUE_IPS": "false"},
+            {"IP_RESOLVER": "tests.test_collection.allowed"},
             {"ENABLE": True},
         ):
             with self.subTest(invalid=invalid), self.settings(DJANGO_METRIKA=PAGES | invalid):
@@ -62,6 +64,7 @@ class CollectionTests(TestCase):
             [("catalog:detail", "text/html", 3), ("catalog:list", "text/html", 2)],
         )
         self.assertNotIn("private", str(list(DailyCount.objects.values())))
+        self.assertFalse(DailyIPCount.objects.exists())
 
     def test_filtered_responses_do_not_use_database(self):
         with self.assertNumQueries(0):

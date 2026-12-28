@@ -10,6 +10,7 @@ from . import reports
 from .models import DailyCount
 
 DAY = timedelta(days=1)
+IP_PAGE_SIZE = 10
 BREAKDOWNS = (
     ("route", _("Routes")),
     ("status", _("Status codes")),
@@ -42,6 +43,8 @@ class ReportFilters(forms.Form):
         data.setdefault("end", (today - DAY).isoformat())
         super().__init__(data)
         self.today = today
+        self.show_ips = config.count_unique_ips
+        self.ip_chart = self.show_ips and data.get("metric") == "ips"
         for field in ("start", "end"):
             self.fields[field].widget.attrs["max"] = today.isoformat()
         for field, _label in BREAKDOWNS:
@@ -63,10 +66,28 @@ class ReportFilters(forms.Form):
 
     def presets(self):
         filters = {field: self.data[field] for field, _label in BREAKDOWNS if self.data.get(field)}
+        if self.ip_chart:
+            filters["metric"] = "ips"
         for label, days in ((_("Today"), 1), (_("Last 7 days"), 7), (_("Last 30 days"), 30)):
             end = self.today if days == 1 else self.today - DAY
             start = end - (days - 1) * DAY
             yield label, urlencode(dict(filters, start=start, end=end))
+
+
+def _ip_page(filters, period, count):
+    try:
+        page = int(filters.data.get("ip_page", 1))
+    except ValueError:
+        page = 1
+    last = max(1, (count + IP_PAGE_SIZE - 1) // IP_PAGE_SIZE)
+    page = min(max(1, page), last)
+    offset = (page - 1) * IP_PAGE_SIZE
+    visits = reports._ip_ranking(**period)[offset : offset + IP_PAGE_SIZE]
+    return {
+        "rows": list(enumerate(visits, start=offset + 1)),
+        "previous": page - 1 if page > 1 else None,
+        "next": page + 1 if page < last else None,
+    }
 
 
 def report_data(filters):
@@ -75,17 +96,31 @@ def report_data(filters):
     start, end = data["start"], data["end"] + DAY
     length = (end - start).days
     selected = {name: [data[field]] for field, name in FILTER_NAMES.items() if data[field]}
-    series = reports.totals(start=start, end=end, **selected)
-    counts = {row["day"]: row["total"] for row in series}
-    peak = max(counts.values(), default=0) or 1
+    period = {"start": start, "end": end, **selected}
+    counts = {row["day"]: row["total"] for row in reports.totals(**period)}
+    ip_totals = {}
+    daily_ips = {}
+    if filters.show_ips and counts:
+        ip_totals = reports.ip_totals(**period)
+        if ip_totals["unique_ips"]:
+            daily_ips = {
+                row["day"]: row["unique_ips"]
+                for row in reports.ip_totals(**period, group_by=("day",))
+                if row["unique_ips"]
+            }
+            ip_totals["ranking"] = _ip_page(filters, period, ip_totals["unique_ips"])
+    plotted = daily_ips if filters.ip_chart else counts
+    peak = max(plotted.values(), default=0) or 1
     days = []
     for i in range(length):
         current_day = start + i * DAY
-        current = counts.get(current_day)
+        current = plotted.get(current_day)
         days.append(
             {
                 "date": current_day,
                 "current": current,
+                "traffic": counts.get(current_day),
+                "unique_ips": daily_ips.get(current_day),
                 "height": round(100 * (current or 0) / peak, 3),
             }
         )
@@ -94,7 +129,7 @@ def report_data(filters):
     groups = []
     if total:
         for field, label in BREAKDOWNS:
-            rows = reports.totals(start=start, end=end, group_by=(field,), **selected)
+            rows = reports.totals(**period, group_by=(field,))
             rows.sort(key=lambda row: -row["total"])
             # Today's counters may advance between the chart and this query.
             subtotal = sum(row["total"] for row in rows)
@@ -120,5 +155,6 @@ def report_data(filters):
         "days": days,
         "peak": peak,
         "total": total,
+        "ips": ip_totals,
         "groups": groups,
     }

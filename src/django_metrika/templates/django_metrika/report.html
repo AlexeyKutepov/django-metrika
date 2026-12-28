@@ -12,6 +12,7 @@
     <p class="metrika-notice">{% translate "Collection is off. Saved statistics are still available." %}</p>
   {% endif %}
   <form method="get" class="metrika-filter">
+    {% if filters.ip_chart %}<input type="hidden" name="metric" value="ips">{% endif %}
     {{ filters.non_field_errors }}
     {% for field in filters %}
       <div class="metrika-field">
@@ -36,9 +37,23 @@
     {% else %}
       <section aria-labelledby="metrika-daily">
         <div class="metrika-heading">
-          <h2 id="metrika-daily">{% translate "Daily traffic" %}</h2>
-          <span>{% translate "Period total" %}: <strong>{{ report.total }}</strong></span>
+          <h2 id="metrika-daily">{% if filters.ip_chart %}{% translate "Daily unique IPs" %}{% else %}{% translate "Daily traffic" %}{% endif %}</h2>
+          {% if filters.show_ips %}
+            <div class="metrika-metrics">
+              <a href="{% querystring metric=None %}" {% if not filters.ip_chart %}aria-current="true"{% endif %}>{% translate "Traffic" %}: <strong>{{ report.total }}</strong></a>
+              <a href="{% querystring metric='ips' %}" {% if filters.ip_chart %}aria-current="true"{% endif %}>{% translate "Unique IPs" %}: <strong>{{ report.ips.unique_ips|default:"—" }}</strong></a>
+            </div>
+          {% else %}
+            <span>{% translate "Period total" %}: <strong>{{ report.total }}</strong></span>
+          {% endif %}
         </div>
+        {% if filters.show_ips %}
+          <p class="metrika-note">{% translate "Each IP counts once per selected period, even across days and routes. IPs are not people." %}</p>
+          {% if report.ips.attributed < report.total %}
+            <p class="metrika-notice">{% blocktranslate with attributed=report.ips.attributed total=report.total %}IP data covers {{ attributed }} of {{ total }} requests. Earlier or missing addresses cannot be counted.{% endblocktranslate %}</p>
+          {% endif %}
+        {% endif %}
+        {% if not filters.ip_chart or report.ips.unique_ips %}
         <div class="metrika-plot" aria-hidden="true" dir="ltr">
           <div class="metrika-axis"><span>{{ report.peak }}</span><span>0</span></div>
           <div class="metrika-bars">
@@ -59,6 +74,7 @@
             {% endif %}
           </div>
         </div>
+        {% endif %}
         <details>
           <summary>{% translate "Daily values" %}</summary>
           <table>
@@ -66,13 +82,15 @@
               <tr>
                 <th scope="col">{% translate "Date" %}</th>
                 <th scope="col" class="metrika-number">{% translate "Traffic" %}</th>
+                {% if filters.show_ips %}<th scope="col" class="metrika-number">{% translate "Unique IPs" %}</th>{% endif %}
               </tr>
             </thead>
             <tbody>
               {% for day in report.days %}
                 <tr>
                   <th scope="row">{{ day.date|date:"SHORT_DATE_FORMAT" }}</th>
-                  <td class="metrika-number">{{ day.current|default_if_none:"—" }}</td>
+                  <td class="metrika-number">{{ day.traffic|default_if_none:"—" }}</td>
+                  {% if filters.show_ips %}<td class="metrika-number">{{ day.unique_ips|default_if_none:"—" }}</td>{% endif %}
                 </tr>
               {% endfor %}
             </tbody>
@@ -80,6 +98,32 @@
         </details>
         <p class="metrika-note">{% translate "Repeat requests count separately. A dash means no data was recorded." %}</p>
       </section>
+      {% if report.ips.ranking %}
+        <section id="metrika-ips" aria-labelledby="metrika-ip-title">
+          <h2 id="metrika-ip-title">{% translate "Traffic by IP" %}</h2>
+          <p class="metrika-note">{% translate "Numbers show the rank in this report only. They are not permanent identifiers." %}</p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{% translate "IP rank" %}</th>
+                <th scope="col" class="metrika-number">{% translate "Page opens" %}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for rank, visits in report.ips.ranking.rows %}
+                <tr>
+                  <th scope="row">{% blocktranslate %}IP #{{ rank }}{% endblocktranslate %}</th>
+                  <td class="metrika-number">{{ visits }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div class="metrika-presets">
+            {% if report.ips.ranking.previous %}<a href="{% querystring ip_page=report.ips.ranking.previous %}#metrika-ips">{% translate "Previous" %}</a>{% endif %}
+            {% if report.ips.ranking.next %}<a href="{% querystring ip_page=report.ips.ranking.next %}#metrika-ips">{% translate "Next" %}</a>{% endif %}
+          </div>
+        </section>
+      {% endif %}
     {% endif %}
     <div class="metrika-groups">
       {% for group in report.groups %}

@@ -4,14 +4,24 @@ from dataclasses import asdict
 from django.db import IntegrityError, router, transaction
 from django.db.models import F
 
-from .models import DailyCount
+from .models import DailyCount, DailyIPCount
 from .rules import CounterKey
 
 
 def increment(key: CounterKey):
     using = router.db_for_write(DailyCount)
     counts = DailyCount.objects.using(using)
-    fields = asdict(key)
+    _increment(counts, asdict(key))
+
+
+def increment_ip(key: CounterKey, digest: bytes):
+    using = router.db_for_write(DailyCount)
+    bucket_id = DailyCount.objects.using(using).values_list("pk", flat=True).get(**asdict(key))
+    _increment(DailyIPCount.objects.using(using), {"bucket_id": bucket_id, "digest": digest})
+
+
+def _increment(counts, fields):
+    using = counts.db
     existing = counts.filter(**fields)
     # A single UPDATE is already atomic in autocommit. Use a savepoint only
     # when we must protect an enclosing transaction from a failed statement.

@@ -4,16 +4,16 @@ Measure traffic on named Django routes. View daily traffic, popular routes, HTTP
 
 Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optional. No JavaScript tracker, analytics cookies, third-party collector or extra service is required.
 
-[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.1.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.1.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
+[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.2.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.2.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
 
-![Django Admin traffic report with sample data for seven days](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.1.0/docs/dashboard-en.png)
+![Django Admin traffic report with optional IP grouping and sample data](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.2.0/docs/dashboard-en.png)
 
 ## Install
 
 Install the wheel from GitHub Releases. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.1.0/django_metrika-0.1.0-py3-none-any.whl
+python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.2.0/django_metrika-0.2.0-py3-none-any.whl
 ```
 
 In the consuming project's `settings.py`, choose the named routes and a collection policy:
@@ -64,7 +64,21 @@ def should_count(request, response):
     return getattr(request, "analytics_allowed", False) is True
 ```
 
-Only a literal `True` allows collection. The package stores daily totals keyed by UTC date, route name, method, status and media type. It does not record individual events, paths, query strings, form data, visitor IDs or IP addresses. These totals do not measure unique people or sessions.
+Only a literal `True` allows collection. The package stores daily totals keyed by UTC date, route name, method, status and media type. It does not record individual events, paths, query strings, form data or raw IP addresses.
+
+## Optional IP grouping
+
+After upgrading, run `migrate` and `collectstatic`. To count distinct IPs as well as requests, set:
+
+```python
+DJANGO_METRIKA["COUNT_UNIQUE_IPS"] = True
+```
+
+By default the middleware reads `REMOTE_ADDR` and ignores forwarded headers. Behind a reverse proxy, set `IP_RESOLVER` to a dotted path to a synchronous function taking `request` and returning a trusted client address string or `None`. Never trust a client-supplied forwarding header. The resolver runs only after the collection policy allows counting.
+
+The report counts one IP once across the filtered period, even across routes and days. Click **Traffic** or **Unique IPs** to switch the chart. The ranked table shows opens per address with report-local numbers. Shared addresses and changing addresses make IP counts different from unique people. Missing, invalid and historical addresses contribute to traffic only.
+
+The feature is off by default. It adds database writes and stores counts per daily bucket and keyed HMAC-SHA256 digest. These are linkable pseudonyms. Keep the same Django `SECRET_KEY` across workers: rotation splits counts across keys. Pruning deletes associated IP counts. Use the same database for both models.
 
 ## Reports without admin
 
@@ -74,9 +88,13 @@ from django_metrika import reports
 
 today = datetime.now(timezone.utc).date()
 rows = reports.totals(start=today, end=today + timedelta(days=1), group_by=("route",))
+ips = reports.ip_totals(start=today, end=today + timedelta(days=1))
+# Example: {"unique_ips": 2, "attributed": 15} for 15 requests with usable IPs.
 ```
 
 `start` is inclusive and `end` exclusive. Group by `day` (default), `route`, `method`, `status`, `content_type` or a combination. Filters: `routes`, `methods`, `statuses`, `content_types`. Access to Python reports is the caller's responsibility. The admin permission grants visibility across the entire statistics database, not an individual tenant.
+
+`ip_totals()` returns one dictionary for the whole period by default, or a list when you specify `group_by`. Distinct counts are not additive.
 
 ## Operations
 

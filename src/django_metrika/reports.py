@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from django.db.models import Sum
+from django.db.models import Count, Sum
 from django.utils.translation import gettext as _
 
 from .models import DailyCount
@@ -10,14 +10,9 @@ from .models import DailyCount
 DIMENSIONS = frozenset({"day", "route", "method", "status", "content_type"})
 
 
-def totals(
-    *, start, end, group_by=("day",), routes=None, methods=None, statuses=None, content_types=None
-):
-    """Return dictionaries ordered by the requested dimensions, with a `total` key."""
+def _counts(*, start, end, routes=None, methods=None, statuses=None, content_types=None):
     if type(start) is not date or type(end) is not date or start >= end:
         raise ValueError(_("Expected dates with start < end."))
-    if not isinstance(group_by, (list, tuple)) or not group_by or set(group_by) - DIMENSIONS:
-        raise ValueError(_("Expected a nonempty sequence of supported dimensions."))
     counts = DailyCount.objects.filter(day__gte=start, day__lt=end)
     for field, selected in (
         ("route", routes),
@@ -31,4 +26,49 @@ def totals(
                     _("Expected a sequence of values for %(field)s.") % {"field": field}
                 )
             counts = counts.filter(**{f"{field}__in": selected})
-    return list(counts.values(*group_by).annotate(total=Sum("count")).order_by(*group_by))
+    return counts
+
+
+def _grouped(counts, group_by, **metrics):
+    if not isinstance(group_by, (list, tuple)) or not group_by or set(group_by) - DIMENSIONS:
+        raise ValueError(_("Expected a nonempty sequence of supported dimensions."))
+    return list(counts.values(*group_by).annotate(**metrics).order_by(*group_by))
+
+
+def totals(
+    *, start, end, group_by=("day",), routes=None, methods=None, statuses=None, content_types=None
+):
+    """Return dictionaries ordered by the requested dimensions, with a `total` key."""
+    counts = _counts(
+        start=start,
+        end=end,
+        routes=routes,
+        methods=methods,
+        statuses=statuses,
+        content_types=content_types,
+    )
+    return _grouped(counts, group_by, total=Sum("count"))
+
+
+def ip_totals(*, start, end, group_by=None, **filters):
+    """Distinct IPs and attributed requests, over the whole period or per group."""
+    counts = _counts(start=start, end=end, **filters)
+    metrics = {
+        "unique_ips": Count("ip_counts__digest", distinct=True),
+        "attributed": Sum("ip_counts__count", default=0),
+    }
+    if group_by is None:
+        return counts.aggregate(**metrics)
+    return _grouped(counts, group_by, **metrics)
+
+
+def _ip_ranking(*, start, end, **filters):
+    """Group in SQL and return only visit counts, never stable address keys."""
+    return (
+        _counts(start=start, end=end, **filters)
+        .filter(ip_counts__isnull=False)
+        .values("ip_counts__digest")
+        .annotate(visits=Sum("ip_counts__count"))
+        .order_by("-visits", "ip_counts__digest")
+        .values_list("visits", flat=True)
+    )

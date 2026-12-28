@@ -62,8 +62,8 @@
     <section class="guide" id="install">
       <h2>Install</h2>
       <div>
-        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.1.0">GitHub Release v0.1.0</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
-        <pre><code>python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.1.0/django_metrika-0.1.0-py3-none-any.whl</code></pre>
+        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.2.0">GitHub Release v0.2.0</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
+        <pre><code>python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.2.0/django_metrika-0.2.0-py3-none-any.whl</code></pre>
         <p>The same middleware works with WSGI and ASGI. Django Admin is optional.</p>
       </div>
     </section>
@@ -89,6 +89,7 @@ python manage.py migrate</code></pre>
       <h2>Open the report</h2>
       <div>
         <p>Visit a configured route, then choose <strong>Django Metrika → Traffic → Today</strong> in Django Admin. The default view covers seven completed UTC days. Both dates in the form are inclusive.</p>
+        <p>For <a href="https://github.com/AlexeyKutepov/django-metrika#optional-ip-grouping">optional IP grouping</a>, set <code>COUNT_UNIQUE_IPS</code> to <code>True</code> in <code>DJANGO_METRIKA</code>. Each address counts once per selected period. Switch the chart between traffic and unique IPs, or see opens per IP ranked by frequency. Address codes are pseudonymous. Behind a proxy, configure a trusted address resolver.</p>
         <p>Sign in as a superuser or grant active staff <code>django_metrika.view_dailycount</code>. The read-only dashboard shows all recorded routes. Run <code>collectstatic</code> when deploying the admin.</p>
         <p>For English or Russian, enable <code>USE_I18N</code> and set <code>LANGUAGE_CODE</code> to <code>"en"</code> or <code>"ru"</code>. With Django’s <code>LocaleMiddleware</code>, the report follows the active language for each request.</p>
       </div>

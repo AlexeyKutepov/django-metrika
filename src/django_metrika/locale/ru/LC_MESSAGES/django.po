@@ -151,3 +151,48 @@ msgstr "Строк к удалению до %(cutoff)s: %(count)d."
 #, python-format
 msgid "Rows deleted before %(cutoff)s: %(count)d."
 msgstr "Удалено строк до %(cutoff)s: %(count)d."
+
+msgid "IP_RESOLVER must reference a synchronous function accepting request."
+msgstr "IP_RESOLVER должен указывать на синхронную функцию с аргументом request."
+
+msgid "COUNT_UNIQUE_IPS must be a boolean."
+msgstr "COUNT_UNIQUE_IPS должен иметь значение True или False."
+
+#, python-format
+msgid "Skipped IP counter (%s)"
+msgstr "Не удалось учесть IP (%s)"
+
+msgid "Daily unique IPs"
+msgstr "Уникальные IP по дням"
+
+msgid "Unique IPs"
+msgstr "Уникальные IP"
+
+msgid "Each IP counts once per selected period, even across days and routes. IPs are not people."
+msgstr "За выбранный период каждый IP учитывается один раз, даже в разные дни и на разных страницах. Число IP не равно числу людей."
+
+#, python-format
+msgid "IP data covers %(attributed)s of %(total)s requests. Earlier or missing addresses cannot be counted."
+msgstr "Открытий с данными об IP: %(attributed)s из %(total)s. Для старых записей и запросов без адреса определить IP нельзя."
+
+msgid "Traffic by IP"
+msgstr "Посещаемость по IP"
+
+msgid "Numbers show the rank in this report only. They are not permanent identifiers."
+msgstr "Номер — место по количеству открытий только в этом отчёте. При смене периода или фильтров номера могут измениться."
+
+msgid "IP rank"
+msgstr "Место"
+
+msgid "Page opens"
+msgstr "Открытия"
+
+#, python-format
+msgid "IP #%(rank)s"
+msgstr "IP №%(rank)s"
+
+msgid "Previous"
+msgstr "Назад"
+
+msgid "Next"
+msgstr "Далее"

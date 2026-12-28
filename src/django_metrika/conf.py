@@ -13,7 +13,17 @@ ROUTE_LENGTH = 255
 METHOD_LENGTH = 32
 MIME_LENGTH = 127
 TOKEN = r"[a-z0-9!#$%&'*+.^_`|~-]+"
-OPTIONS = {"ENABLED", "ROUTES", "METHODS", "STATUSES", "CONTENT_TYPES", "POLICY", "RETENTION_DAYS"}
+OPTIONS = {
+    "ENABLED",
+    "ROUTES",
+    "METHODS",
+    "STATUSES",
+    "CONTENT_TYPES",
+    "POLICY",
+    "RETENTION_DAYS",
+    "COUNT_UNIQUE_IPS",
+    "IP_RESOLVER",
+}
 
 
 @dataclass(frozen=True)
@@ -25,6 +35,8 @@ class Config:
     content_types: frozenset[str]
     policy: Callable | None
     retention_days: int
+    count_unique_ips: bool
+    ip_resolver: Callable | None
 
 
 def _invalid(message):
@@ -46,6 +58,21 @@ def _policy(value, enabled):
     return policy
 
 
+def _ip_resolver(value):
+    if value is None:
+        return None
+    try:
+        if not isinstance(value, str):
+            raise TypeError
+        resolver = import_string(value)
+        signature(resolver).bind(None)
+        if iscoroutinefunction(resolver) or iscoroutinefunction(resolver.__call__):
+            raise TypeError
+    except (ImportError, ValueError, TypeError, AttributeError):
+        _invalid(_("IP_RESOLVER must reference a synchronous function accepting request."))
+    return resolver
+
+
 def get_config():
     options = getattr(settings, "DJANGO_METRIKA", {})
     if not isinstance(options, dict) or options.keys() - OPTIONS:
@@ -55,6 +82,9 @@ def get_config():
         )
     enabled = options.get("ENABLED", False)
     days = options.get("RETENTION_DAYS", 90)
+    count_ips = options.get("COUNT_UNIQUE_IPS", False)
+    if type(count_ips) is not bool:
+        _invalid(_("COUNT_UNIQUE_IPS must be a boolean."))
     if type(enabled) is not bool:
         _invalid(_("ENABLED must be a boolean."))
     if type(days) is not int or not 1 <= days <= 36500:
@@ -95,4 +125,6 @@ def get_config():
         ),
         policy=_policy(options.get("POLICY"), enabled),
         retention_days=days,
+        count_unique_ips=count_ips,
+        ip_resolver=_ip_resolver(options.get("IP_RESOLVER")),
     )
