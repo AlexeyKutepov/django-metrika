@@ -193,7 +193,12 @@
     .metrika #metrika-ips :is(th, td) { padding-inline: .2rem; }
     .metrika #metrika-ips .metrika-flag { width: 18px; height: 12px; }
     .metrika #metrika-ips .metrika-regions th:first-child { width: 32%; }
-    .metrika #metrika-ips :is(.metrika-region, .metrika-number:last-child) { display: none; }
+    .metrika #metrika-ips .metrika-region { display: none; }
+    /* Keep opens and share in separate cells, stacked in one visual column. */
+    .metrika #metrika-ips .metrika-number { display: block; width: auto; }
+    .metrika #metrika-ips .metrika-number:nth-last-child(2) { border-bottom: 0; padding-bottom: 0; }
+    .metrika #metrika-ips .metrika-number:last-child { padding-top: .15rem; }
+    .metrika #metrika-ips td.metrika-number:last-child { color: var(--body-quiet-color); font-size: .75rem; }
     .metrika #metrika-ips th .metrika-compact { display: inline; }
     .metrika #metrika-ips td .metrika-compact {
         display: block;

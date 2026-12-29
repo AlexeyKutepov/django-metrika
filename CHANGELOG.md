@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 — 2026-12-29
+
+- Keep page opens and percentage shares in separate table cells even with a cached or missing stylesheet. Refresh the dashboard CSS URL and run `collectstatic` on deployment. No data migration is needed.
+
 ## 0.7.0 — 2026-12-29
 
 - Add a traffic-by-IP donut and percentage column. The six busiest IPs and the combined remainder account for all attributed opens in the filtered period, across pages.

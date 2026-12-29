@@ -4,16 +4,16 @@ Measure traffic on named Django routes. View daily traffic, popular routes, HTTP
 
 Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optional. No JavaScript tracker, analytics cookies, third-party collector or extra service is required.
 
-[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.7.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.7.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
+[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.7.1](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.7.1) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
 
-![Django Admin report with synthetic traffic by IP, regions and country shares](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.7.0/docs/dashboard-en.png)
+![Django Admin report with synthetic traffic by IP, regions and country shares](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.7.1/docs/dashboard-en.png)
 
 ## Install
 
 Install the wheel from GitHub Releases. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.7.0/django_metrika-0.7.0-py3-none-any.whl
+python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.7.1/django_metrika-0.7.1-py3-none-any.whl
 ```
 
 In the consuming project's `settings.py`, choose the named routes and a collection policy:

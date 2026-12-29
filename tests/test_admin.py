@@ -239,6 +239,9 @@ class DashboardTests(TestCase):
             ranking = report["ips"]["ranking"]
             top = ranking["rows"][0]
             self.assertEqual((top["label"], top["visits"], top["share"]), ("IP №1", 6, 37.5))
+            # The opens cell must remain a number even without the latest stylesheet.
+            self.assertContains(page, '<td class="metrika-number">6</td>')
+            self.assertContains(page, '<td class="metrika-number">37,5%</td>', html=True)
             chart = ranking["chart"]
             self.assertEqual(chart["total"], 16)
             self.assertEqual(chart["slices"][0]["color"], top["color"])

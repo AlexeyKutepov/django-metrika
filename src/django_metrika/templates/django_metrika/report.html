@@ -3,7 +3,8 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'django_metrika/report.css' %}">
+  {% static 'django_metrika/report.css' as report_css %}
+  <link rel="stylesheet" href="{{ report_css }}{% if '?' not in report_css %}?v=0.7.1{% endif %}">
 {% endblock %}
 
 {% block content %}
@@ -114,7 +115,7 @@
             <thead>
               <tr>
                 <th scope="col">{% if ranking.show_addresses %}{% translate "IP address" %}{% else %}{% translate "IP rank" %}{% endif %}</th>
-                {% if countries %}<th scope="col">{% translate "Country" %}{% if ranking.has_regions %}<span class="metrika-compact"> / {% translate "Region" %}</span>{% endif %}</th>{% endif %}
+                {% if countries %}<th scope="col">{% translate "Country" %}{% if ranking.has_regions %}<span hidden class="metrika-compact"> / {% translate "Region" %}</span>{% endif %}</th>{% endif %}
                 {% if ranking.has_regions %}<th scope="col" class="metrika-region">{% translate "Region" %}</th>{% endif %}
                 <th scope="col" class="metrika-number">{% translate "Page opens" %}</th>
                 <th scope="col" class="metrika-number">{% translate "Share" %}</th>
@@ -132,11 +133,11 @@
                   {% if countries %}
                     <td>
                       {% include "django_metrika/country.html" with country=row.country %}
-                      {% if ranking.has_regions %}<span class="metrika-compact">{{ row.country.region|default:"—" }}</span>{% endif %}
+                      {% if ranking.has_regions %}<span hidden class="metrika-compact">{{ row.country.region|default:"—" }}</span>{% endif %}
                     </td>
                   {% endif %}
                   {% if ranking.has_regions %}<td class="metrika-region">{{ row.country.region|default:"—" }}</td>{% endif %}
-                  <td class="metrika-number">{{ row.visits }}<span class="metrika-compact">{% include "django_metrika/share.html" with share=row.share %}</span></td>
+                  <td class="metrika-number">{{ row.visits }}</td>
                   <td class="metrika-number">{% include "django_metrika/share.html" with share=row.share %}</td>
                 </tr>
               {% endfor %}
