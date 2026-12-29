@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 — 2026-12-29
+
+- Add a traffic-by-IP donut and percentage column. The six busiest IPs and the combined remainder account for all attributed opens in the filtered period, across pages.
+- Show the first administrative region when the local MMDB supplies it. DB-IP Country Lite remains supported. To add regions, point `DBIP_COUNTRY_PATH` to an extracted DB-IP City Lite MMDB.
+- Run `collectstatic` to update the dashboard styles. No migrations are required.
+
 ## 0.6.0 — 2026-12-29
 
 - Show the localized date, metric name and daily count immediately on hover in the Django Admin chart. The tooltip follows the selected traffic or unique IP series and shows a dash for missing data.

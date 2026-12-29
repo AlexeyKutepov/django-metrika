@@ -1,18 +1,8 @@
-{% load i18n l10n %}
+{% load i18n %}
 <section class="metrika-countries" aria-labelledby="metrika-country-title">
   <h2 id="metrika-country-title">{% translate "Unique IPs by country" %}</h2>
-  <div class="metrika-pie" aria-hidden="true">
-    <svg viewBox="0 0 200 200" width="200" height="200" fill="none" stroke-width="36">
-      {% for item in countries.slices %}
-        <circle cx="100" cy="100" r="81" pathLength="100" transform="rotate(-90 100 100)"
-                stroke="{{ item.color }}" stroke-dasharray="{{ item.share|unlocalize }} 100"
-                stroke-dashoffset="{{ item.offset|unlocalize }}">
-          <title>{{ item.name }}: {{ item.count }} ({% include "django_metrika/share.html" with share=item.share %})</title>
-        </circle>
-      {% endfor %}
-    </svg>
-    <div><strong>{{ countries.total }}</strong>{% translate "Unique IPs" %}</div>
-  </div>
+  {% translate "Unique IPs" as unit %}
+  {% include "django_metrika/donut.html" with chart=countries %}
   {% include "django_metrika/country_table.html" with rows=countries.slices %}
   {% if countries.rest %}
     <details>

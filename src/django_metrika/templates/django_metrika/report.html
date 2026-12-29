@@ -104,42 +104,62 @@
         <p class="metrika-note">{% translate "Repeat requests count separately. A dash means no data was recorded." %}</p>
       </section>
       {% if report.ips.ranking %}
-        {% with countries=report.ips.ranking.countries %}
+        {% with countries=report.ips.ranking.countries ranking=report.ips.ranking %}
         <div{% if countries %} class="metrika-geo"{% endif %}>
         <section id="metrika-ips" aria-labelledby="metrika-ip-title">
           <h2 id="metrika-ip-title">{% translate "Traffic by IP" %}</h2>
-          {% if report.ips.ranking.countries_unavailable %}
-            <p class="metrika-notice">{% translate "Country data is unavailable. Check the local DB-IP database and maxminddb installation." %}</p>
-          {% endif %}
-          {% if not report.ips.ranking.show_addresses %}
-            <p class="metrika-note">{% translate "Numbers show the rank in this report only. They are not permanent identifiers." %}</p>
-          {% endif %}
-          <table>
+          {% translate "Page opens" as unit %}
+          {% include "django_metrika/donut.html" with chart=ranking.chart %}
+          <table{% if ranking.has_regions %} class="metrika-regions"{% endif %}>
             <thead>
               <tr>
-                <th scope="col">{% if report.ips.ranking.show_addresses %}{% translate "IP address" %}{% else %}{% translate "IP rank" %}{% endif %}</th>
-                {% if countries %}<th scope="col">{% translate "Country" %}</th>{% endif %}
+                <th scope="col">{% if ranking.show_addresses %}{% translate "IP address" %}{% else %}{% translate "IP rank" %}{% endif %}</th>
+                {% if countries %}<th scope="col">{% translate "Country" %}{% if ranking.has_regions %}<span class="metrika-compact"> / {% translate "Region" %}</span>{% endif %}</th>{% endif %}
+                {% if ranking.has_regions %}<th scope="col" class="metrika-region">{% translate "Region" %}</th>{% endif %}
                 <th scope="col" class="metrika-number">{% translate "Page opens" %}</th>
+                <th scope="col" class="metrika-number">{% translate "Share" %}</th>
               </tr>
             </thead>
             <tbody>
-              {% for label, visits, country in report.ips.ranking.rows %}
+              {% for row in ranking.rows %}
                 <tr>
-                  {% if report.ips.ranking.show_addresses %}
-                    <th scope="row">{% if label %}<bdi dir="ltr">{{ label }}</bdi>{% else %}{% translate "Address not recorded" %}{% endif %}</th>
-                  {% else %}
-                    <th scope="row">{% blocktranslate with rank=label %}IP #{{ rank }}{% endblocktranslate %}</th>
+                  <th scope="row">
+                    <span class="metrika-key">
+                      <svg width="11" height="11" aria-hidden="true"><circle cx="5.5" cy="5.5" r="5.5" fill="{{ row.color }}"/></svg>
+                      <bdi dir="ltr">{{ row.label }}</bdi>
+                    </span>
+                  </th>
+                  {% if countries %}
+                    <td>
+                      {% include "django_metrika/country.html" with country=row.country %}
+                      {% if ranking.has_regions %}<span class="metrika-compact">{{ row.country.region|default:"—" }}</span>{% endif %}
+                    </td>
                   {% endif %}
-                  {% if countries %}<td>{% include "django_metrika/country.html" %}</td>{% endif %}
-                  <td class="metrika-number">{{ visits }}</td>
+                  {% if ranking.has_regions %}<td class="metrika-region">{{ row.country.region|default:"—" }}</td>{% endif %}
+                  <td class="metrika-number">{{ row.visits }}<span class="metrika-compact">{% include "django_metrika/share.html" with share=row.share %}</span></td>
+                  <td class="metrika-number">{% include "django_metrika/share.html" with share=row.share %}</td>
                 </tr>
               {% endfor %}
             </tbody>
           </table>
           <div class="metrika-presets">
-            {% if report.ips.ranking.previous %}<a href="{% querystring ip_page=report.ips.ranking.previous %}#metrika-ips">{% translate "Previous" %}</a>{% endif %}
-            {% if report.ips.ranking.next %}<a href="{% querystring ip_page=report.ips.ranking.next %}#metrika-ips">{% translate "Next" %}</a>{% endif %}
+            {% if ranking.previous %}<a href="{% querystring ip_page=ranking.previous %}#metrika-ips">{% translate "Previous" %}</a>{% endif %}
+            {% if ranking.next %}<a href="{% querystring ip_page=ranking.next %}#metrika-ips">{% translate "Next" %}</a>{% endif %}
+            {% with other=ranking.chart.other %}
+              {% if other %}
+                <span class="metrika-key">
+                  <svg width="11" height="11" aria-hidden="true"><circle cx="5.5" cy="5.5" r="5.5" fill="{{ other.color }}"/></svg>
+                  {{ other.name }}: {{ other.count }} · {% include "django_metrika/share.html" with share=other.share %}
+                </span>
+              {% endif %}
+            {% endwith %}
           </div>
+          {% if not ranking.show_addresses %}
+            <p class="metrika-note">{% translate "Numbers show the rank in this report only. They are not permanent identifiers." %}</p>
+          {% endif %}
+          {% if ranking.countries_unavailable %}
+            <p class="metrika-notice">{% translate "Country data is unavailable. Check the local DB-IP database and maxminddb installation." %}</p>
+          {% endif %}
         </section>
         {% if countries %}
           {% include "django_metrika/countries.html" %}

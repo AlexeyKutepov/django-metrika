@@ -215,6 +215,12 @@ msgstr "Для DBIP_COUNTRY_PATH укажите путь к файлу и вкл
 msgid "Country"
 msgstr "Страна"
 
+msgid "Region"
+msgstr "Регион"
+
+msgid "Other IPs"
+msgstr "Другие IP"
+
 msgid "Unknown country"
 msgstr "Не определена"
 
@@ -225,7 +231,7 @@ msgid "Other countries"
 msgstr "Другие страны"
 
 msgid "Approximate location by IP."
-msgstr "Страна определена по IP приблизительно."
+msgstr "Местоположение определено по IP приблизительно."
 
 msgid "Country data is unavailable. Check the local DB-IP database and maxminddb installation."
 msgstr "Данные о странах недоступны. Проверьте локальную базу DB-IP и установку maxminddb."

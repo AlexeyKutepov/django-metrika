@@ -6,17 +6,28 @@ from collections import Counter
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 
-COLORS = ("#35779c", "#199488", "#dc8148", "#886ac1", "#c55276", "#72a547")
+from .charts import COLORS, distribution
 
 
-def _country(reader, address, language):
-    if address:
-        country = (reader.get(address) or {}).get("country") or {}
-        code = country.get("iso_code")
-        if isinstance(code, str) and re.fullmatch("[A-Z]{2}", code) and code != "ZZ":
-            names = country.get("names") or {}
-            return code, names.get(language) or names.get("en") or code
+def _country(record, language):
+    country = record.get("country") or {}
+    code = country.get("iso_code")
+    if isinstance(code, str) and re.fullmatch("[A-Z]{2}", code) and code != "ZZ":
+        names = country.get("names") or {}
+        return code, names.get(language) or names.get("en") or code
     return "", _("Unknown country")
+
+
+def _region(record, language):
+    # First administrative level only. A city is not a substitute for a region.
+    regions = record.get("subdivisions")
+    if isinstance(regions, list) and regions and isinstance(regions[0], dict):
+        names = regions[0].get("names")
+        if isinstance(names, dict):
+            name = names.get(language) or names.get("en")
+            if isinstance(name, str) and name.strip():
+                return name.strip()
+    return None
 
 
 def _chart(counts, names):
@@ -24,27 +35,19 @@ def _chart(counts, names):
     unknown = counts.pop("", 0)
     ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
 
-    def row(code, count):
-        return {"code": code, "name": names[code], "count": count, "share": 100 * count / total}
-
-    slices = [
-        {**row(country, count), "color": color} for (country, count), color in zip(ordered, COLORS)
-    ]
-    rest = [row(country, count) for country, count in ordered[len(COLORS) :]]
-    if rest:
-        other = row("", sum(item["count"] for item in rest))
-        slices.append({**other, "name": _("Other countries"), "color": "#897363"})
-    if unknown:
-        slices.append({**row("", unknown), "color": "#89949e"})
-    offset = 0
-    for item in slices:
-        item["offset"] = -offset
-        offset += item["share"]
-    return {"total": total, "slices": slices, "rest": rest}
+    rows = [{"code": code, "name": names[code], "count": count} for code, count in ordered]
+    chart = distribution(
+        rows,
+        total,
+        _("Other countries"),
+        unknown={"code": "", "name": names[""], "count": unknown} if unknown else None,
+    )
+    chart["rest"] = [{**row, "share": 100 * row["count"] / total} for row in rows[len(COLORS) :]]
+    return chart
 
 
 def country_page(path, ranking, offset, limit, show_addresses):
-    """Stream distinct IPs once, retaining only this page and one count per country."""
+    """Stream once; retain just the leaders, current page and country aggregates."""
     try:
         import maxminddb
     except ImportError:
@@ -54,15 +57,28 @@ def country_page(path, ranking, offset, limit, show_addresses):
     counts = Counter()
     names = {"": _("Unknown country")}
     rows = []
+    leaders = []
+    total = 0
+    has_regions = False
     try:
         with maxminddb.open_database(str(path)) as reader:
             for index, (address, visits) in enumerate(ranking.iterator()):
-                code, name = _country(reader, address, language)
+                total += visits
+                label = address if show_addresses else index + 1
+                if index < len(COLORS):
+                    leaders.append((label, visits))
+                record = (reader.get(address) or {}) if address else {}
+                code, name = _country(record, language)
                 counts[code] += 1
                 names[code] = name
-                if offset <= index < offset + limit:
-                    label = address if show_addresses else index + 1
-                    rows.append((label, visits, {"code": code, "name": name}))
+                visible = offset <= index < offset + limit
+                region = _region(record, language) if visible or not has_regions else None
+                has_regions = has_regions or bool(region)
+                if visible:
+                    country = {"code": code, "name": name}
+                    if region:
+                        country["region"] = region
+                    rows.append((label, visits, country))
     except (OSError, maxminddb.InvalidDatabaseError):
         return None
-    return rows, _chart(counts, names)
+    return rows, _chart(counts, names), has_regions, leaders, total

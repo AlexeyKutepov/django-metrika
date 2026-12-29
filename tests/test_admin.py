@@ -236,17 +236,28 @@ class DashboardTests(TestCase):
             report = page.context["report"]
             self.assertEqual(report["total"], 20)
             self.assertEqual(report["ips"]["unique_ips"], 11)
-            self.assertEqual(report["ips"]["ranking"]["rows"][0], (1, 6, None))
+            ranking = report["ips"]["ranking"]
+            top = ranking["rows"][0]
+            self.assertEqual((top["label"], top["visits"], top["share"]), ("IP №1", 6, 37.5))
+            chart = ranking["chart"]
+            self.assertEqual(chart["total"], 16)
+            self.assertEqual(chart["slices"][0]["color"], top["color"])
+            self.assertEqual(chart["slices"][-1]["name"], "Другие IP")
+            self.assertEqual(chart["slices"][-1]["count"], 5)
+            self.assertAlmostEqual(sum(row["share"] for row in chart["slices"]), 100)
+            self.assertNotContains(page, "Регион")
             self.assertEqual(report["days"][0]["current"], 11)
             self.assertEqual(report["days"][0]["traffic"], 12)
             self.assertIsNone(report["days"][2]["unique_ips"])
             second = self.client.get(self.url, {**period, "ip_page": 2})
             self.assertContains(second, "IP №11")
             self.assertNotContains(second, "IP №1<")
+            self.assertEqual(second.context["report"]["ips"]["ranking"]["chart"], chart)
             filtered = self.client.get(self.url, {"route": "list", "method": "POST", "ip_page": 99})
             ips = filtered.context["report"]["ips"]
             self.assertEqual(ips["unique_ips"], 1)
-            self.assertEqual(ips["ranking"]["rows"], [(1, 3, None)])
+            self.assertEqual(ips["ranking"]["chart"]["total"], 3)
+            self.assertEqual(ips["ranking"]["rows"][0]["share"], 100)
             old = self.client.get(self.url, {"start": "2026-01-01", "end": "2026-01-01"})
             self.assertContains(old, "Уникальные IP: <strong>—</strong>")
             self.assertNotContains(old, "IP №1")
@@ -263,10 +274,10 @@ class DashboardTests(TestCase):
             self.client.force_login(self.root)
             page = self.client.get(self.url)
             self.assertContains(page, "IP-адрес")
-            self.assertContains(page, "2001:db8::10", count=1)
+            self.assertContains(page, "<title>2001:db8::10: 2 · 100,0%")
             self.assertNotContains(page, "IP №")
             self.assertEqual(
-                page.context["report"]["ips"]["ranking"]["rows"], [("2001:db8::10", 2, None)]
+                page.context["report"]["ips"]["ranking"]["rows"][0]["label"], "2001:db8::10"
             )
             old = self.client.get(self.url, {"route": "list"})
             self.assertContains(old, "Адрес не записан")
@@ -274,7 +285,7 @@ class DashboardTests(TestCase):
             self.client.force_login(self.viewer)
             page = self.client.get(self.url, {"show_addresses": "true"})
             self.assertNotContains(page, "2001:db8::10")
-            self.assertEqual(page.context["report"]["ips"]["ranking"]["rows"], [(1, 2, None)])
+            self.assertContains(page, "<title>IP №1: 2 · 100,0%")
         with self.settings(DJANGO_METRIKA={"COUNT_UNIQUE_IPS": True}):
             self.client.force_login(self.root)
             self.assertNotContains(self.client.get(self.url), "2001:db8::10")
@@ -289,6 +300,12 @@ class DashboardTests(TestCase):
         records["192.0.2.1"]["country"]["names"]["ru"] = "Германия"
         for i in [2, 3]:
             records[f"192.0.2.{i}"] = records["192.0.2.1"]
+        records["192.0.2.1"]["subdivisions"] = [
+            {"names": {"en": "Bavaria", "ru": "Бавария"}},
+            {"names": {"en": "District"}},
+        ]
+        records["192.0.2.11"]["subdivisions"] = [{"names": {"en": "Lazio"}}]
+        records["192.0.2.10"]["city"] = {"names": {"en": "City only"}}
         for i in range(1, 13):
             DailyIPCount.objects.create(
                 bucket=DailyCount.objects.get(day=date(2026, 1, 14)),
@@ -320,19 +337,32 @@ class DashboardTests(TestCase):
             self.assertContains(page, "Германия")
             self.assertContains(page, "25,0%")
             ranking = page.context["report"]["ips"]["ranking"]
-            self.assertEqual(
-                ranking["rows"][0], ("192.0.2.1", 51, {"code": "DE", "name": "Германия"})
-            )
+            self.assertContains(page, "Регион")
+            self.assertContains(page, "Бавария")
+            self.assertContains(page, "Lazio")
+            self.assertNotContains(page, "City only")
+            self.assertNotContains(page, "District")
+            self.assertEqual(ranking["rows"][0]["country"]["region"], "Бавария")
+            self.assertEqual(ranking["chart"]["total"], 128)
+            self.assertEqual(ranking["chart"]["slices"][0]["name"], "192.0.2.1")
+            self.assertEqual(ranking["chart"]["slices"][0]["count"], 51)
+            self.assertAlmostEqual(ranking["chart"]["slices"][0]["share"], 100 * 51 / 128)
+            self.assertEqual(db.return_value.__enter__.return_value.get.call_count, 11)
             geo = ranking["countries"]
             self.assertEqual(geo["total"], 12)
             self.assertEqual(geo["slices"][0]["count"], 3)
             self.assertEqual(geo["slices"][-1]["name"], "Не определена")
             self.assertEqual(sum(r["count"] for r in geo["rest"]), 3)
             self.assertAlmostEqual(sum(r["share"] for r in geo["slices"]), 100)
+            next_page = self.client.get(self.url, {"ip_page": 2})
+            self.assertEqual(
+                next_page.context["report"]["ips"]["ranking"]["chart"], ranking["chart"]
+            )
             self.client.force_login(self.viewer)
             second = self.client.get(self.url, {"ip_page": 2, "metric": "ips"})
             self.assertNotContains(second, "192.0.2.")
             self.assertContains(second, "IP №11")
+            self.assertContains(second, "<title>IP №1: 51 · 39,8%")
             self.assertEqual(second.context["report"]["ips"]["ranking"]["countries"], geo)
             filtered = self.client.get(self.url, {"route": "list"})
             single = filtered.context["report"]["ips"]["ranking"]["countries"]
@@ -354,5 +384,7 @@ class DashboardTests(TestCase):
         with self.settings(DJANGO_METRIKA=config):
             page = self.client.get(self.url)
             self.assertContains(page, "Country data is unavailable")
+            self.assertNotContains(page, "Region")
+            self.assertContains(page, "<title>192.0.2.1: 1 · 100.0%")
             self.assertContains(page, "192.0.2.1")
             self.assertNotContains(page, "missing.mmdb")

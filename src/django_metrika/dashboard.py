@@ -7,6 +7,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from . import reports
+from .charts import COLORS, OTHER_COLOR, distribution
 from .countries import country_page
 from .models import DailyCount
 
@@ -75,12 +76,12 @@ class ReportFilters(forms.Form):
             yield label, urlencode(dict(filters, start=start, end=self.today))
 
 
-def _ip_page(filters, period, count, show_addresses):
+def _ip_page(filters, period, totals, show_addresses):
     try:
         page = int(filters.data.get("ip_page", 1))
     except ValueError:
         page = 1
-    last = max(1, (count + IP_PAGE_SIZE - 1) // IP_PAGE_SIZE)
+    last = max(1, (totals["unique_ips"] + IP_PAGE_SIZE - 1) // IP_PAGE_SIZE)
     page = min(max(1, page), last)
     offset = (page - 1) * IP_PAGE_SIZE
     result = {
@@ -88,17 +89,46 @@ def _ip_page(filters, period, count, show_addresses):
         "previous": page - 1 if page > 1 else None,
         "next": page + 1 if page < last else None,
     }
+    geo = None
     if filters.country_path:
         ranking = reports._ip_ranking(**period, include_addresses=True)
         geo = country_page(filters.country_path, ranking, offset, IP_PAGE_SIZE, show_addresses)
-        if geo is not None:
-            result["rows"], result["countries"] = geo
-            return result
-        result["countries_unavailable"] = True
-    ranking = reports._ip_ranking(**period, include_addresses=show_addresses)
-    visits = ranking[offset : offset + IP_PAGE_SIZE]
-    pairs = visits if show_addresses else enumerate(visits, start=offset + 1)
-    result["rows"] = [(label, count, None) for label, count in pairs]
+        result["countries_unavailable"] = geo is None
+    if geo is not None:
+        rows, result["countries"], result["has_regions"], leaders, total = geo
+    else:
+        ranking = reports._ip_ranking(**period, include_addresses=show_addresses)
+
+        def pairs(start, limit):
+            visits = ranking[start : start + limit]
+            return list(visits if show_addresses else enumerate(visits, start=start + 1))
+
+        current = pairs(offset, IP_PAGE_SIZE)
+        rows = [(label, count, None) for label, count in current]
+        leaders = pairs(0, len(COLORS)) if offset else current[: len(COLORS)]
+        # A concurrent write can already be visible in the ranking.
+        total = max(totals["attributed"], sum(count for _, count in leaders))
+
+    def display_label(label):
+        if show_addresses:
+            return label or _("Address not recorded")
+        return _("IP #%(rank)s") % {"rank": label}
+
+    result["chart"] = distribution(
+        [{"name": display_label(label), "count": count} for label, count in leaders],
+        total,
+        _("Other IPs"),
+    )
+    result["rows"] = [
+        {
+            "label": display_label(label),
+            "visits": visits,
+            "country": country,
+            "color": COLORS[index] if index < len(COLORS) else OTHER_COLOR,
+            "share": 100 * visits / total,
+        }
+        for index, (label, visits, country) in enumerate(rows, start=offset)
+    ]
     return result
 
 
@@ -120,9 +150,7 @@ def report_data(filters, *, show_addresses=False):
                 for row in reports.ip_totals(**period, group_by=("day",))
                 if row["unique_ips"]
             }
-            ip_totals["ranking"] = _ip_page(
-                filters, period, ip_totals["unique_ips"], show_addresses
-            )
+            ip_totals["ranking"] = _ip_page(filters, period, ip_totals, show_addresses)
     plotted = daily_ips if filters.ip_chart else counts
     peak = max(plotted.values(), default=0) or 1
     days = []

@@ -60,22 +60,29 @@
     background: var(--button-bg);
     text-decoration: none;
 }
-.metrika #metrika-ips { scroll-margin-top: 1rem; }
-.metrika #metrika-ips table { max-width: 36rem; }
+.metrika #metrika-ips { scroll-margin-top: 1rem; container-type: inline-size; max-width: 36rem; }
 .metrika-geo {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
     gap: 0 2rem;
 }
-.metrika-geo #metrika-ips table { max-width: none; }
-.metrika-geo #metrika-ips th:first-child { width: 40%; }
+.metrika .metrika-geo #metrika-ips { max-width: none; }
+.metrika-geo #metrika-ips th:first-child { width: 36%; }
+.metrika-geo #metrika-ips .metrika-regions th:first-child { width: 24%; }
 .metrika-geo #metrika-ips .metrika-number { width: 1%; }
+.metrika-region { overflow-wrap: anywhere; }
+.metrika-compact { display: none; }
+.metrika #metrika-ips :is(th, td) { padding-inline: .4rem; }
+.metrika #metrika-ips thead th { letter-spacing: 0; }
+.metrika #metrika-ips .metrika-key { gap: .4rem; }
+.metrika #metrika-ips .metrika-country { gap: .35rem; }
 .metrika-geo :is(th, td) { vertical-align: middle; }
 .metrika-key, .metrika-country { display: flex; align-items: center; gap: .55rem; overflow-wrap: anywhere; }
 .metrika-key svg, .metrika-flag { flex: none; }
 .metrika-flag { border-radius: 2px; outline: 1px solid var(--hairline-color); }
 .metrika-pie { display: grid; place-items: center; margin: 1.25rem 0; }
 .metrika-pie > * { grid-area: 1 / 1; }
+.metrika-pie circle:hover { stroke-width: 38; }
 .metrika-pie div { text-align: center; color: var(--body-quiet-color); font-size: .8125rem; pointer-events: none; }
 .metrika-pie strong { display: block; font-size: 1.5rem; color: var(--body-loud-color); }
 .metrika-countries details { margin-top: .5rem; }
@@ -170,7 +177,6 @@
 }
 @media (max-width: 480px) {
     .metrika-geo :is(th, td) { padding-inline: .3rem; }
-    .metrika-geo #metrika-ips th:first-child { width: 36%; }
     .metrika-geo thead th { letter-spacing: 0; }
     .metrika-country, .metrika-key { gap: .35rem; }
     .metrika-groups th:nth-child(2) { width: 6.75rem; }
@@ -179,4 +185,21 @@
     .metrika-groups td svg { display: block; margin: 0 0 .25rem; width: 100%; }
     .metrika-filter { gap: .6rem; }
     .metrika-plot { gap: .25rem; }
+}
+@container (min-width: 31rem) {
+    .metrika-regions .metrika-country { min-width: 8rem; }
+}
+@container (max-width: 27rem) {
+    .metrika #metrika-ips :is(th, td) { padding-inline: .2rem; }
+    .metrika #metrika-ips .metrika-flag { width: 18px; height: 12px; }
+    .metrika #metrika-ips .metrika-regions th:first-child { width: 32%; }
+    .metrika #metrika-ips :is(.metrika-region, .metrika-number:last-child) { display: none; }
+    .metrika #metrika-ips th .metrika-compact { display: inline; }
+    .metrika #metrika-ips td .metrika-compact {
+        display: block;
+        margin-top: .15rem;
+        color: var(--body-quiet-color);
+        font-size: .75rem;
+        overflow-wrap: anywhere;
+    }
 }
