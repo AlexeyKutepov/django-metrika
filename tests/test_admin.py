@@ -1,14 +1,18 @@
 from datetime import date
 from importlib.util import find_spec
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import skipUnless
 from unittest.mock import patch
 
 from django.apps import apps
+from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 from django.utils.translation import override
 
 from django_metrika.models import DailyCount, DailyIPCount
+from django_metrika.security import RequestMonitor
 
 
 @skipUnless(apps.is_installed("django.contrib.admin"), "Requires tests.admin_settings")
@@ -63,6 +67,32 @@ class DashboardTests(TestCase):
         self.assertEqual(self.client.post(self.url).status_code, 405)
         for suffix in ("add/", "1/change/", "1/delete/", "1/history/"):
             self.assertEqual(self.client.get(self.url + suffix).status_code, 404)
+
+    def test_request_rates_are_superuser_only_and_ignore_traffic_filters(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "security.sqlite3"
+            monitor = RequestMonitor(path)
+            try:
+                monitor.record("192.0.2.7", 404)
+            finally:
+                monitor.close()
+            config = settings.DJANGO_METRIKA | {
+                "COUNT_UNIQUE_IPS": True,
+                "STORE_IP_ADDRESSES": True,
+                "SECURITY_DB": path,
+            }
+            with self.settings(DJANGO_METRIKA=config):
+                self.client.force_login(self.viewer)
+                with patch("django_metrika.admin.snapshot") as snapshot:
+                    page = self.client.get(self.url)
+                    snapshot.assert_not_called()
+                    self.assertNotContains(page, "192.0.2.7")
+                self.client.force_login(self.root)
+                with override("ru"):
+                    page = self.client.get(self.url, {"status": "200", "rate_page": "1"})
+                self.assertContains(page, "Активность IP за последние 5 минут")
+                self.assertContains(page, "192.0.2.7")
+                self.assertEqual(page.context["security"]["rows"][0]["errors4"], 1)
 
     def test_consistent_totals_and_no_self_counting(self):
         self.client.force_login(self.viewer)

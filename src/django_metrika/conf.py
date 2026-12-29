@@ -25,6 +25,7 @@ OPTIONS = {
     "COUNT_UNIQUE_IPS",
     "STORE_IP_ADDRESSES",
     "DBIP_COUNTRY_PATH",
+    "SECURITY_DB",
     "IP_RESOLVER",
 }
 
@@ -41,6 +42,7 @@ class Config:
     count_unique_ips: bool
     store_ip_addresses: bool
     dbip_country_path: Path | None
+    security_db: Path | None
     ip_resolver: Callable | None
 
 
@@ -100,6 +102,18 @@ def get_config():
         if not store_ips or not isinstance(country_path, (str, Path)) or not country_path:
             _invalid(_("DBIP_COUNTRY_PATH requires a file path and STORE_IP_ADDRESSES."))
         country_path = Path(country_path)
+    security_db = options.get("SECURITY_DB")
+    if security_db is not None:
+        if (
+            not store_ips
+            or not isinstance(security_db, (str, Path))
+            or not Path(security_db).is_absolute()
+            or Path(security_db) == country_path
+        ):
+            _invalid(
+                _("SECURITY_DB requires a separate absolute file path and STORE_IP_ADDRESSES.")
+            )
+        security_db = Path(security_db)
     if type(enabled) is not bool:
         _invalid(_("ENABLED must be a boolean."))
     if type(days) is not int or not 1 <= days <= 36500:
@@ -143,5 +157,6 @@ def get_config():
         count_unique_ips=count_ips,
         store_ip_addresses=store_ips,
         dbip_country_path=country_path,
+        security_db=security_db,
         ip_resolver=_ip_resolver(options.get("IP_RESOLVER")),
     )

@@ -62,8 +62,8 @@
     <section class="guide" id="install">
       <h2>Install</h2>
       <div>
-        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.4.0">GitHub Release v0.4.0</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
-        <pre><code>python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.4.0/django_metrika-0.4.0-py3-none-any.whl</code></pre>
+        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.5.0">GitHub Release v0.5.0</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
+        <pre><code>python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.5.0/django_metrika-0.5.0-py3-none-any.whl</code></pre>
         <p>The same middleware works with WSGI and ASGI. Django Admin is optional.</p>
       </div>
     </section>
@@ -92,6 +92,7 @@ python manage.py migrate</code></pre>
         <p>For <a href="https://github.com/AlexeyKutepov/django-metrika#optional-ip-grouping">optional IP grouping</a>, set <code>COUNT_UNIQUE_IPS</code> to <code>True</code> in <code>DJANGO_METRIKA</code>. Each address counts once per selected period. Behind a proxy, configure a trusted address resolver.</p>
         <p>The table ranks IPs by number of opens. To save full addresses and show them to superusers, also enable <code>STORE_IP_ADDRESSES</code>. Other staff see ranks only.</p>
         <p>To display <a href="https://github.com/AlexeyKutepov/django-metrika#countries-and-flags">countries and flags</a>, install <code>maxminddb</code> and set <code>DBIP_COUNTRY_PATH</code> to a local <a href="https://db-ip.com/db/download/ip-to-country-lite">DB-IP Country Lite</a> MMDB file. The chart counts each unique IP once across the filtered period.</p>
+        <p>To investigate unusual traffic, enable the optional <a href="https://github.com/AlexeyKutepov/django-metrika#request-activity">request activity monitor</a>. Superusers can review peaks and HTTP errors per IP over the last five minutes, independently of page totals.</p>
         <p>Sign in as a superuser or grant active staff <code>django_metrika.view_dailycount</code>. The read-only dashboard shows all recorded routes. Run <code>collectstatic</code> when deploying the admin.</p>
         <p>For English or Russian, enable <code>USE_I18N</code> and set <code>LANGUAGE_CODE</code> to <code>"en"</code> or <code>"ru"</code>. With Django’s <code>LocaleMiddleware</code>, the report follows the active language for each request.</p>
       </div>

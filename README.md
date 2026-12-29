@@ -4,16 +4,16 @@ Measure traffic on named Django routes. View daily traffic, popular routes, HTTP
 
 Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optional. No JavaScript tracker, analytics cookies, third-party collector or extra service is required.
 
-[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.4.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.4.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
+[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.5.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.5.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
 
-![Django Admin report with synthetic IP addresses and sample country shares](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.4.0/docs/dashboard-en.png)
+![Django Admin report with synthetic IP addresses and sample country shares](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.5.0/docs/dashboard-en.png)
 
 ## Install
 
 Install the wheel from GitHub Releases. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.4.0/django_metrika-0.4.0-py3-none-any.whl
+python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.5.0/django_metrika-0.5.0-py3-none-any.whl
 ```
 
 In the consuming project's `settings.py`, choose the named routes and a collection policy:
@@ -99,6 +99,27 @@ DJANGO_METRIKA.update(
 Every report viewer sees a country beside each address or rank. The chart counts each distinct IP once across **all** filtered pages, routes and days, regardless of opens. Unknown countries remain in the denominator. Expand **Other countries** for individual shares beyond the top six.
 
 Lookups run locally when viewing the report, once per distinct IP, including previously stored addresses. Locations are approximate and may change when you replace the database. Refresh it periodically. No database is bundled with the library. [IP Geolocation by DB-IP](https://db-ip.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The local SVG sprite is adapted from [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) 1.6.20 (MIT).
+
+### Request activity
+
+To investigate bursts on a single host, add the following to the traffic configuration and run `collectstatic`:
+
+```python
+DJANGO_METRIKA.update(
+    COUNT_UNIQUE_IPS=True,
+    STORE_IP_ADDRESSES=True,
+    SECURITY_DB="/var/lib/myapp/private/request-rates.sqlite3",
+)
+MIDDLEWARE.insert(0, "django_metrika.middleware.RequestRateMiddleware")
+```
+
+Superusers can expand **Request activity · last 5 minutes** and refresh the snapshot. The table shows responses per IP, the last minute, peak per second, 4xx/5xx totals, span and time since the last response. Span measures the gap between the first and last response in the window, not visit duration. A single response shows a dash.
+
+The monitor flags ≥10 responses in one clock second, ≥120 in the last 60 seconds or ≥20 client errors in five minutes. These are review signals, not bot counts or automatic blocks. With SQLite 3.35+, a burst also emits a warning without the address, at most once per minute per worker.
+
+This optional middleware checks `POLICY` independently for responses passing through it, including unresolved URLs and errors. It skips successful dashboard views and ignores traffic filters. Place it after any middleware your policy or resolver needs. It cannot see upstream traffic or stop a DDoS.
+
+Use a dedicated local SQLite file in a private writable directory outside web roots and backups, shared only by workers on the same host. It holds per-second IP and status-class counters. Writes and report reads delete expired rows; an idle file can retain old rows until next use. Remove the file and its WAL sidecars after stopping workers if retiring the monitor. Lock waits are limited; under load or on storage failure samples may be lost.
 
 ## Reports without admin
 

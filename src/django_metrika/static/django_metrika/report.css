@@ -107,6 +107,16 @@
 .metrika summary:hover { color: var(--link-hover-color); }
 .metrika details[open] summary { margin-bottom: .75rem; }
 .metrika details { overflow: auto; padding: .4rem; margin: -.4rem; }
+.metrika .metrika-security { margin: 0 0 1.25rem; padding: 0; }
+.metrika-security summary { line-height: 1.65; }
+.metrika-security summary span { color: var(--body-fg); margin-inline-start: .7rem; }
+.metrika-security strong { color: var(--error-fg); margin-inline-start: .5rem; }
+.metrika-security .metrika-presets { margin-bottom: .4rem; }
+.metrika-rate-table { overflow-x: auto; }
+.metrika-rate-table table { min-width: 44rem; }
+.metrika-rate-table th:first-child { position: sticky; inset-inline-start: 0; background: var(--body-bg); }
+.metrika-rate-table tbody th:first-child { white-space: normal; min-width: 8rem; max-width: 13rem; }
+.metrika-rate-table:focus-visible { outline: 2px solid var(--link-fg); outline-offset: -2px; }
 .metrika-groups {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));

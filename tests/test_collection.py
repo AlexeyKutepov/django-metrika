@@ -40,6 +40,8 @@ class ConfigurationTests(SimpleTestCase):
             {"COUNT_UNIQUE_IPS": "false"},
             {"STORE_IP_ADDRESSES": True},
             {"DBIP_COUNTRY_PATH": "dbip.mmdb"},
+            {"SECURITY_DB": "rates.db"},
+            {"COUNT_UNIQUE_IPS": True, "STORE_IP_ADDRESSES": True, "SECURITY_DB": "rates.db"},
             {"COUNT_UNIQUE_IPS": True, "STORE_IP_ADDRESSES": True, "DBIP_COUNTRY_PATH": True},
             {"COUNT_UNIQUE_IPS": True, "STORE_IP_ADDRESSES": "false"},
             {"IP_RESOLVER": "tests.test_collection.allowed"},

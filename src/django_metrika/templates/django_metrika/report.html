@@ -11,6 +11,7 @@
   {% if not enabled %}
     <p class="metrika-notice">{% translate "Collection is off. Saved statistics are still available." %}</p>
   {% endif %}
+  {% if security %}{% include "django_metrika/security.html" %}{% endif %}
   <form method="get" class="metrika-filter">
     {% if filters.ip_chart %}<input type="hidden" name="metric" value="ips">{% endif %}
     {{ filters.non_field_errors }}

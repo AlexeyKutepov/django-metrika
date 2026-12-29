@@ -1,0 +1,60 @@
+{% load i18n %}
+<details class="metrika-security" id="request-rates" {% if security.flagged or security.unavailable or request.GET.rate_page %}open{% endif %}>
+  <summary>
+    {% translate "Request activity · last 5 minutes" %}
+    {% if not security.unavailable %}
+      <span>{% translate "Requests" %}: {{ security.hits }} · IP: {{ security.total }}</span>
+      {% if security.flagged %}<strong>{% translate "Check IPs" %}: {{ security.flagged }}</strong>{% endif %}
+    {% endif %}
+  </summary>
+  {% if security.unavailable %}
+    <p>{% translate "Request counters are unavailable. Check access to SECURITY_DB." %}</p>
+  {% else %}
+    <p class="metrika-note">{% translate "All responses reaching this Django monitor, including errors. Traffic filters do not apply. The span is the time between the first and last response, not time spent reading." %}</p>
+    {% if security.rows %}
+      <div class="metrika-rate-table" tabindex="0" role="region" aria-label="{% translate 'Request activity · last 5 minutes' %}">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{% translate "IP address" %}</th>
+              <th scope="col" class="metrika-number">{% translate "Requests" %}</th>
+              <th scope="col" class="metrika-number">{% translate "Last 60 s" %}</th>
+              <th scope="col" class="metrika-number">{% translate "Peak/s" %}</th>
+              <th scope="col" class="metrika-number">4xx</th>
+              <th scope="col" class="metrika-number">5xx</th>
+              <th scope="col" class="metrika-number">{% translate "Span, s" %}</th>
+              <th scope="col" class="metrika-number">{% translate "Last seen, s ago" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in security.rows %}
+              <tr>
+                <th scope="row"><bdi dir="ltr">{{ row.ip }}</bdi>{% if row.flagged %} <strong>{% translate "Check" %}</strong>{% endif %}</th>
+                <td class="metrika-number">{{ row.hits }}</td>
+                <td class="metrika-number">{{ row.recent }}</td>
+                <td class="metrika-number">{{ row.peak }}</td>
+                <td class="metrika-number">{{ row.errors4 }}</td>
+                <td class="metrika-number">{{ row.errors5 }}</td>
+                <td class="metrika-number">{% if row.hits == 1 %}—{% else %}{{ row.span }}{% endif %}</td>
+                <td class="metrika-number">{{ row.age }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p>{% translate "No requests on this page." %}</p>
+    {% endif %}
+    <p class="metrika-note">{% blocktranslate with peak=security.peak_limit minute=security.minute_limit errors=security.error_limit %}Check IPs with at least {{ peak }} requests in one second, {{ minute }} in the last minute or {{ errors }} responses with 4xx status in five minutes. These signals do not prove bot activity.{% endblocktranslate %}</p>
+  {% endif %}
+  <div class="metrika-presets">
+    <form method="get" action="#request-rates">
+      {% for key, value in request.GET.items %}
+        {% if key != "rate_page" %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}
+      {% endfor %}
+      <button class="button" type="submit" name="rate_page" value="1">{% translate "Refresh" %}</button>
+    </form>
+    {% if security.previous %}<a href="{% querystring rate_page=security.previous %}#request-rates">{% translate "Previous" %}</a>{% endif %}
+    {% if security.next %}<a href="{% querystring rate_page=security.next %}#request-rates">{% translate "Next" %}</a>{% endif %}
+  </div>
+</details>

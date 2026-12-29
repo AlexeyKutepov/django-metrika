@@ -229,3 +229,53 @@ msgstr "Страна определена по IP приблизительно."
 
 msgid "Country data is unavailable. Check the local DB-IP database and maxminddb installation."
 msgstr "Данные о странах недоступны. Проверьте локальную базу DB-IP и установку maxminddb."
+
+msgid "SECURITY_DB requires a separate absolute file path and STORE_IP_ADDRESSES."
+msgstr "Для SECURITY_DB укажите абсолютный путь к отдельному файлу и включите STORE_IP_ADDRESSES."
+
+msgid "Skipped request rate sample (%s)"
+msgstr "Пропущен замер частоты запросов (%s)"
+
+#, python-format
+msgid "Request burst: at least %d responses per second from one IP. Check Django Admin."
+msgstr "Всплеск запросов: не менее %d ответов за секунду с одного IP. Проверьте отчёт в админке Django."
+
+msgid "Request activity · last 5 minutes"
+msgstr "Активность IP за последние 5 минут"
+
+msgid "Requests"
+msgstr "Запросы"
+
+msgid "Check IPs"
+msgstr "IP для проверки"
+
+msgid "Request counters are unavailable. Check access to SECURITY_DB."
+msgstr "Счётчики запросов недоступны. Проверьте доступ к SECURITY_DB."
+
+msgid "All responses reaching this Django monitor, including errors. Traffic filters do not apply. The span is the time between the first and last response, not time spent reading."
+msgstr "Здесь показаны ответы Django, включая ошибки, независимо от фильтров посещаемости. Интервал — время между первым и последним ответом, а не время чтения страницы."
+
+msgid "Last 60 s"
+msgstr "За 60 с"
+
+msgid "Peak/s"
+msgstr "Пик за 1 с"
+
+msgid "Span, s"
+msgstr "Интервал, с"
+
+msgid "Last seen, s ago"
+msgstr "Последний ответ, с назад"
+
+msgid "Check"
+msgstr "Проверить"
+
+msgid "No requests on this page."
+msgstr "На этой странице нет запросов."
+
+#, python-format
+msgid "Check IPs with at least %(peak)s requests in one second, %(minute)s in the last minute or %(errors)s responses with 4xx status in five minutes. These signals do not prove bot activity."
+msgstr "Порог проверки: %(peak)s запросов за секунду, %(minute)s за последнюю минуту или %(errors)s ответов 4xx за пять минут. Превышение порога само по себе не означает, что это бот."
+
+msgid "Refresh"
+msgstr "Обновить"

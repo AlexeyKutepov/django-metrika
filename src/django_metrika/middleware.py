@@ -7,9 +7,35 @@ from django.utils.translation import gettext as _
 
 from .conf import get_config
 from .rules import client_address, ip_digest, response_key
+from .security import RequestMonitor
 from .storage import increment, increment_ip
 
 logger = logging.getLogger(__name__)
+
+
+@sync_and_async_middleware
+def RequestRateMiddleware(get_response):
+    """Security monitor for policy-approved responses, including unresolved URLs and errors."""
+    config = get_config()
+    if not config.enabled or not config.security_db:
+        raise MiddlewareNotUsed
+    monitor = RequestMonitor(config.security_db)
+
+    def record(request, response):
+        if response.status_code == 200 and getattr(
+            getattr(request.resolver_match, "func", None), "is_metrika_report", False
+        ):
+            return
+        try:
+            if config.policy is not None and config.policy(request, response) is not True:
+                return
+            address = client_address(request, config.ip_resolver)
+            if address is not None:
+                monitor.record(address, response.status_code)
+        except Exception as exc:  # noqa: BLE001 - custom resolvers may raise any exception
+            monitor.failed(exc)
+
+    return _after_response(get_response, record)
 
 
 @sync_and_async_middleware
@@ -37,6 +63,10 @@ def TrafficMiddleware(get_response):
             except Exception as exc:  # noqa: BLE001 - custom resolvers may raise any exception
                 logger.warning(_("Skipped IP counter (%s)"), type(exc).__name__)
 
+    return _after_response(get_response, record)
+
+
+def _after_response(get_response, record):
     if iscoroutinefunction(get_response):
         record_async = sync_to_async(record, thread_sensitive=True)
 

@@ -8,6 +8,7 @@ from .conf import get_config
 from .dashboard import ReportFilters, report_data
 from .models import DailyCount
 from .rules import utc_day
+from .security import snapshot
 
 
 @admin.register(DailyCount)
@@ -45,6 +46,9 @@ class DailyCountAdmin(admin.ModelAdmin):
         config = get_config()
         show_addresses = config.store_ip_addresses and request.user.is_superuser
         filters = ReportFilters(request.GET, utc_day(), config)
+        security = None
+        if show_addresses and config.enabled and config.security_db:
+            security = snapshot(config.security_db, request.GET.get("rate_page", 1))
         request.current_app = self.admin_site.name
         context = {
             **self.admin_site.each_context(request),
@@ -52,6 +56,7 @@ class DailyCountAdmin(admin.ModelAdmin):
             "opts": self.opts,
             "filters": filters,
             "enabled": config.enabled,
+            "security": security,
             "rules": {
                 name: sorted(getattr(config, name))
                 for name in ("routes", "methods", "statuses", "content_types")

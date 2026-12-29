@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 — 2026-12-29
+
+- Add an optional superuser-only five-minute request monitor with per-IP rates, response spans, HTTP errors and burst warnings. It does not change traffic totals or block requests.
+- Enable `RequestRateMiddleware` and `SECURITY_DB` with IP storage on a single host. Run `collectstatic`. No Django schema change from 0.4.0.
+
 ## 0.4.0 — 2026-12-28
 
 - Add optional offline DB-IP country lookup for stored IPv4 and IPv6 addresses, local SVG flags and a chart of unique IP shares across the full filtered period.
