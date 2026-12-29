@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — 2026-12-29
+
+- Show the localized date, metric name and daily count immediately on hover in the Django Admin chart. The tooltip follows the selected traffic or unique IP series and shows a dash for missing data.
+- Run `collectstatic` to update the chart styles. No migrations or settings changes are required.
+
 ## 0.5.0 — 2026-12-29
 
 - Add an optional superuser-only five-minute request monitor with per-IP rates, response spans, HTTP errors and burst warnings. It does not change traffic totals or block requests.

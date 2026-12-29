@@ -93,6 +93,8 @@
 .metrika-axis, .metrika-dates { display: flex; justify-content: space-between; }
 .metrika-axis { flex-direction: column; text-align: right; }
 .metrika-bars {
+    position: relative;
+    container-type: inline-size;
     display: flex;
     border-block: 1px solid var(--border-color);
     background: var(--darkened-bg);
@@ -100,6 +102,29 @@
 .metrika-bars > div { flex: 1; min-width: 0; }
 .metrika-bars svg { display: block; width: 72%; max-width: 5rem; margin: auto; transform: scaleY(-1); }
 .metrika-bars div:hover rect { fill: var(--link-hover-color); }
+.metrika-tip {
+    position: absolute;
+    bottom: calc(100% + .25rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    pointer-events: none;
+    width: max-content;
+    max-width: min(12rem, 100cqw);
+    box-sizing: border-box;
+    padding: .4rem .65rem;
+    border: 1px solid var(--border-color);
+    background: var(--body-bg);
+    color: var(--body-fg);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.metrika-bars div:hover .metrika-tip { display: block; }
+@container (min-width: 24rem) {
+    .metrika-bars > div { position: relative; }
+    .metrika-tip { transform: none; }
+    .metrika-tip-end { transform: translateX(-100%); }
+}
 .metrika-dates { grid-column: 2; }
 .metrika-dates span { flex: 1; text-align: center; }
 .metrika-endpoints span { flex: none; }

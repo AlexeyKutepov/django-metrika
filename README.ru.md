@@ -2,7 +2,7 @@
 
 Серверная статистика посещаемости для Django-приложений. Библиотека измеряет посещаемость именованных маршрутов, показывает отчёты в Django Admin и предоставляет Python API. Поддерживает WSGI и ASGI.
 
-**Версия 0.5.0** · [English documentation](README.md) · [Страница библиотеки](https://alexeykutepov.github.io/django-metrika/)
+**Версия 0.6.0** · [English documentation](README.md) · [Страница библиотеки](https://alexeykutepov.github.io/django-metrika/)
 
 ![Посещаемость на демонстрационных данных в Django Admin](docs/dashboard.png)
 
@@ -11,7 +11,7 @@
 Нужны Django 5.2 или 6.0 и совместимая версия Python (от 3.10 для Django 5.2, от 3.12 для Django 6.0). Для PostgreSQL установите драйвер своего проекта.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.5.0/django_metrika-0.5.0-py3-none-any.whl
+python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.6.0/django_metrika-0.6.0-py3-none-any.whl
 ```
 
 В `settings.py` проекта укажите собственные имена маршрутов и условие сбора:
@@ -101,7 +101,7 @@ MIDDLEWARE.insert(0, "django_metrika.middleware.RequestRateMiddleware")
 
 На одной странице:
 
-- График посещаемости по дням за выбранный период. Точные значения — в раскрываемой таблице.
+- График посещаемости по дням за выбранный период. Наведите мышь на столбик, чтобы увидеть дату и число открытий или уникальных IP за день. Точные значения также есть в раскрываемой таблице.
 - Рейтинг маршрутов, распределение по HTTP-статусам, методам и типам содержимого.
 - Общие фильтры с возможностью сохранить ссылку. По умолчанию показаны последние семь дней. Периоды за 7 и 30 дней включают сегодня по UTC. Обе даты в форме включены, максимальный период — 366 дней.
 

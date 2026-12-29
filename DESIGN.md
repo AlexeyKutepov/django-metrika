@@ -83,7 +83,7 @@ Keep bars, tables and code blocks square. Round only the field and button corner
 ## Components
 
 - **Filters:** Align labels above Admin fields and Apply along their baseline. Controls grow to 2.75rem at 860px. The guide's route selector updates counts, scale and total together.
-- **Daily traffic:** Cap bars at 5rem wide. Admin exposes counts in “Daily values” and labels only the endpoints beyond seven days. The guide prints counts above bars and skips height transitions for reduced motion.
+- **Daily traffic:** Cap bars at 5rem wide. Hovering a column shows the localized date and selected metric above the plot, aligned toward the center to keep edge labels in view. Admin exposes counts in “Daily values” and labels only the endpoints beyond seven days. The guide prints counts above bars and skips height transitions for reduced motion.
 - **Navigation and focus:** Underline presets, disclosures and inline links. Use a 2px link-colored focus outline offset 3px in Admin and a 3px current-color outline offset 4px in the guide.
 - **Code:** Wrap long commands inside the block. When clipboard support is available, place Copy code below it and show feedback in the button.
 

@@ -59,10 +59,14 @@
           <div class="metrika-axis"><span>{{ report.peak }}</span><span>0</span></div>
           <div class="metrika-bars">
             {% for day in report.days %}
-              <div title="{{ day.date|date:'Y-m-d' }}: {{ day.current|default_if_none:'—' }}">
+              <div>
                 <svg width="100%" height="180">
                   <rect width="100%" height="{{ day.height|unlocalize }}%" class="metrika-now"/>
                 </svg>
+                <span hidden class="metrika-tip{% if forloop.counter > forloop.revcounter %} metrika-tip-end{% endif %}">
+                  {{ day.date|date:"SHORT_DATE_FORMAT" }}<br>
+                  {% if filters.ip_chart %}{% translate "Unique IPs" %}{% else %}{% translate "Traffic" %}{% endif %}: <strong>{{ day.current|default_if_none:"—" }}</strong>
+                </span>
               </div>
             {% endfor %}
           </div>
