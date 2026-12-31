@@ -62,8 +62,8 @@
     <section class="guide" id="install">
       <h2>Install</h2>
       <div>
-        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.7.1">GitHub Release v0.7.1</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
-        <pre><code>python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.7.1/django_metrika-0.7.1-py3-none-any.whl</code></pre>
+        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.8.0">GitHub Release v0.8.0</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
+        <pre><code>python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.8.0/django_metrika-0.8.0-py3-none-any.whl</code></pre>
         <p>The same middleware works with WSGI and ASGI. Django Admin is optional.</p>
       </div>
     </section>
@@ -90,6 +90,7 @@ python manage.py migrate</code></pre>
       <div>
         <p>Visit a configured route, then choose <strong>Django Metrika → Traffic</strong> in Django Admin. The default seven-day view and the thirty-day preset include today (UTC). Both dates in the form are inclusive.</p>
         <p>For <a href="https://github.com/AlexeyKutepov/django-metrika#optional-ip-grouping">optional IP grouping</a>, set <code>COUNT_UNIQUE_IPS</code> to <code>True</code> in <code>DJANGO_METRIKA</code>. Each address counts once per selected period. Behind a proxy, configure a trusted address resolver.</p>
+        <p>Select <strong>People</strong> or <strong>Bots</strong> for daily estimates based on User-Agent and browser headers. An IP with both kinds of requests counts once under People for the selected period. IPs seen only before the upgrade stay in the total without a label. No headers are stored.</p>
         <p>The IP chart shows the six busiest addresses and their shares of attributed opens. To save full addresses and show them to superusers, also enable <code>STORE_IP_ADDRESSES</code>. Other staff see ranks only.</p>
         <p>For countries and flags, install <code>maxminddb</code> and set <code>DBIP_COUNTRY_PATH</code> to a local <a href="https://db-ip.com/db/download/ip-to-country-lite">DB-IP Country Lite</a> MMDB file. Use <a href="https://db-ip.com/db/download/ip-to-city-lite">City Lite</a> for regions too. The country chart counts each unique IP once across the filtered period.</p>
         <p>To investigate unusual traffic, enable the optional <a href="https://github.com/AlexeyKutepov/django-metrika#request-activity">request activity monitor</a>. Superusers can review peaks and HTTP errors per IP over the last five minutes, independently of page totals.</p>
@@ -112,6 +113,8 @@ rows = reports.totals(
 )
 print(rows)</code></pre>
         <p>Group by day, route, HTTP status, method or content type. Each row has a <code>total</code>. An empty list means no matching traffic was recorded.</p>
+        <p>With IP grouping enabled, add <code>split=True</code> to get <code>human_ips</code> and <code>bot_ips</code> alongside the total.</p>
+        <pre><code>print(reports.ip_totals(start=today, end=today + timedelta(days=1), split=True))</code></pre>
       </div>
     </section>
     <section class="guide">

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-31
 
 - Estimate human and bot IPs in the dashboard and in `ip_totals(split=True)` when IP grouping is enabled. Run `migrate` and `collectstatic`. IPs with only pre-upgrade data remain in the total without a classification.
 

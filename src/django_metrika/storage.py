@@ -3,7 +3,7 @@ from dataclasses import asdict
 
 from django.db import IntegrityError, router, transaction
 from django.db.models import F
-from django.db.models.functions import Greatest
+from django.db.models.functions import Coalesce, Greatest
 
 from .audience import Audience
 from .models import DailyCount, DailyIPCount
@@ -31,7 +31,7 @@ def increment_ip(
         DailyIPCount.objects.using(using),
         {"bucket_id": bucket_id, "digest": digest},
         create_only={"audience": audience},
-        audience=Greatest("audience", audience),
+        audience=Greatest(Coalesce("audience", 0), audience),
         **values,
     )
 

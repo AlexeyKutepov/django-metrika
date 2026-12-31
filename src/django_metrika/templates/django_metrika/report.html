@@ -4,7 +4,7 @@
 {% block extrastyle %}
   {{ block.super }}
   {% static 'django_metrika/report.css' as report_css %}
-  <link rel="stylesheet" href="{{ report_css }}{% if '?' not in report_css %}?v=0.7.1{% endif %}">
+  <link rel="stylesheet" href="{{ report_css }}{% if '?' not in report_css %}?v=0.8.0{% endif %}">
 {% endblock %}
 
 {% block content %}

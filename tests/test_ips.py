@@ -91,6 +91,13 @@ class IPTests(TestCase):
         self.assertEqual(reports.ip_totals(**PERIOD, split=True, statuses=[404])["bot_ips"], 0)
         self.assertEqual(DailyIPCount.objects.get(count=3).audience, Audience.HUMAN)
 
+    def test_upgrade_row_written_by_previous_release(self):
+        self.client.get("/items/")
+        DailyIPCount.objects.update(audience=None)
+        self.client.get("/items/", HTTP_USER_AGENT="Googlebot/2.1")
+        row = DailyIPCount.objects.get()
+        self.assertEqual((row.count, row.audience), (2, Audience.BOT))
+
     def test_address_opt_in_keeps_existing_counts_and_normalizes_both_families(self):
         self.client.get("/items/", REMOTE_ADDR="192.0.2.1")
         self.assertIsNone(DailyIPCount.objects.get().address)

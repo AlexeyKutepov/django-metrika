@@ -2,7 +2,7 @@
 
 Серверная статистика посещаемости для Django-приложений. Библиотека измеряет посещаемость именованных маршрутов, показывает отчёты в Django Admin и предоставляет Python API. Поддерживает WSGI и ASGI.
 
-**Версия 0.7.1** · [English documentation](README.md) · [Страница библиотеки](https://alexeykutepov.github.io/django-metrika/)
+**Версия 0.8.0** · [English documentation](README.md) · [Страница библиотеки](https://alexeykutepov.github.io/django-metrika/)
 
 ![Посещаемость на демонстрационных данных в Django Admin](docs/dashboard.png)
 
@@ -11,7 +11,7 @@
 Нужны Django 5.2 или 6.0 и совместимая версия Python (от 3.10 для Django 5.2, от 3.12 для Django 6.0). Для PostgreSQL установите драйвер своего проекта.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.7.1/django_metrika-0.7.1-py3-none-any.whl
+python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.8.0/django_metrika-0.8.0-py3-none-any.whl
 ```
 
 В `settings.py` проекта укажите собственные имена маршрутов и условие сбора:
