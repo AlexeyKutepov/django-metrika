@@ -10,10 +10,10 @@ Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optiona
 
 ## Install
 
-Install the wheel from GitHub Releases. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
+Install the release wheel from the project’s GitHub Pages site. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.8.0/django_metrika-0.8.0-py3-none-any.whl
+python -m pip install https://alexeykutepov.github.io/django-metrika/releases/0.8.0/django_metrika-0.8.0-py3-none-any.whl
 ```
 
 In the consuming project's `settings.py`, choose the named routes and a collection policy:

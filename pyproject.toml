@@ -41,6 +41,7 @@ Documentation = "https://github.com/AlexeyKutepov/django-metrika#readme"
 Changelog = "https://github.com/AlexeyKutepov/django-metrika/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.sdist]
+exclude = ["/docs/releases"]
 include = [
     "/src/django_metrika", "/tests", "/benchmarks", "/docs",
     "/README.md", "/README.ru.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/SECURITY.md",

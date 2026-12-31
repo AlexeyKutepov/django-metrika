@@ -2,6 +2,10 @@
 
 В `tests.yml` GitHub Actions собирает sdist и wheel, проверяет их и сохраняет как `distributions` на 14 дней. Все варианты матрицы устанавливают один и тот же wheel. Публикация на PyPI вынесена в отдельный workflow `publish.yml` с ручным запуском.
 
+## Файлы версии 0.8.0
+
+Дистрибутивы и [контрольные суммы](https://alexeykutepov.github.io/django-metrika/releases/0.8.0/SHA256SUMS) для GitHub Release 0.8.0 размещены на GitHub Pages в `docs/releases/0.8.0/`. Каталог с готовыми пакетами исключён из сборки sdist. Ручная публикация на PyPI рассчитана на файлы, прикреплённые к GitHub Release, и для 0.8.0 не запускалась.
+
 ## Локальная проверка
 
 Из чистого checkout в виртуальном окружении Python 3.14:

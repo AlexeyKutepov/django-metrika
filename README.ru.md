@@ -11,7 +11,7 @@
 Нужны Django 5.2 или 6.0 и совместимая версия Python (от 3.10 для Django 5.2, от 3.12 для Django 6.0). Для PostgreSQL установите драйвер своего проекта.
 
 ```sh
-python -m pip install https://github.com/AlexeyKutepov/django-metrika/releases/download/v0.8.0/django_metrika-0.8.0-py3-none-any.whl
+python -m pip install https://alexeykutepov.github.io/django-metrika/releases/0.8.0/django_metrika-0.8.0-py3-none-any.whl
 ```
 
 В `settings.py` проекта укажите собственные имена маршрутов и условие сбора:
