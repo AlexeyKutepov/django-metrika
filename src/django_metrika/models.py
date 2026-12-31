@@ -38,3 +38,18 @@ class DailyIPCount(models.Model):
         constraints = (
             models.UniqueConstraint(fields=("bucket", "digest"), name="metrika_bucket_ip"),
         )
+
+
+class DailyPageCount(models.Model):
+    """The empty digest groups views with no attributable IP."""
+
+    bucket = models.ForeignKey(DailyCount, on_delete=models.CASCADE, related_name="page_counts")
+    path = models.CharField(max_length=512)
+    digest = models.BinaryField(max_length=32)
+    count = models.PositiveBigIntegerField(default=1)
+
+    class Meta:
+        default_permissions = ()
+        constraints = (
+            models.UniqueConstraint(fields=("bucket", "path", "digest"), name="metrika_page_ip"),
+        )

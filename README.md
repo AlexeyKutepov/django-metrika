@@ -4,7 +4,7 @@ Measure traffic on named Django routes. View daily traffic, popular routes, HTTP
 
 Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optional. No JavaScript tracker, analytics cookies, third-party collector or extra service is required.
 
-[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.8.0](https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.8.0) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
+[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.9.0](https://alexeykutepov.github.io/django-metrika/releases/0.9.0/SHA256SUMS) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
 
 ![Django Admin report with synthetic traffic by IP, regions and country shares](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.8.0/docs/dashboard-en.png)
 
@@ -13,7 +13,7 @@ Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optiona
 Install the release wheel from the project’s GitHub Pages site. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
 
 ```sh
-python -m pip install https://alexeykutepov.github.io/django-metrika/releases/0.8.0/django_metrika-0.8.0-py3-none-any.whl
+python -m pip install https://alexeykutepov.github.io/django-metrika/releases/0.9.0/django_metrika-0.9.0-py3-none-any.whl
 ```
 
 In the consuming project's `settings.py`, choose the named routes and a collection policy:
@@ -42,7 +42,7 @@ With `USE_I18N = True`, the dashboard, validation messages and `metrika_prune` f
 
 ## Dashboard
 
-Select up to 366 days. Both dates are inclusive. Filter by route, method, status or content type to update the chart and all four tables together. Expand **Daily values** to read exact counts. Bookmark the filtered URL to revisit a report.
+Select up to 366 days. Both dates are inclusive. Filter by route, method, status or content type to update the chart and all tables together. Expand **Daily values** to read exact counts. Bookmark the filtered URL to revisit a report.
 
 For a custom `AdminSite`, register the report on that site:
 
@@ -66,7 +66,13 @@ def should_count(request, response):
     return getattr(request, "analytics_allowed", False) is True
 ```
 
-Only a literal `True` allows collection. The package stores daily totals keyed by UTC date, route name, method, status and media type. It does not record individual events, paths, query strings or form data. IP processing is off by default.
+Only a literal `True` allows collection. The package stores daily totals keyed by UTC date, route name, method, status and media type. It does not record individual events, query strings or form data. Paths are off by default. IP processing is off by default.
+
+## Pages
+
+After running `migrate` and `collectstatic`, set `DJANGO_METRIKA["PAGE_ROUTES"] = ["catalog:detail"]` for public routes already listed in `ROUTES`. Never include private data, reset tokens or unbounded user input in tracked paths. Each distinct path and IP increases storage. The dashboard links to paths ranked by views, with distinct IPs when enabled and a share of all filtered views, including older views without paths. Language prefixes stay distinct. The path limit is 512 URL-encoded characters. Daily cleanup also removes page counters.
+
+Use `reports.page_totals(start=start, end=end)[:20]` for the top 20 rows with `path`, `total` and `unique_ips` (zero if no known IPs). Dates and filters follow `reports.totals`.
 
 ## Optional IP grouping
 

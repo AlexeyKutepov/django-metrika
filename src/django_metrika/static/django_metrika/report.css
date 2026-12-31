@@ -208,3 +208,6 @@
         overflow-wrap: anywhere;
     }
 }
+
+.metrika-pages { overflow-x: auto; }
+.metrika-pages th[scope="row"] { overflow-wrap: anywhere; min-width: 10rem; }

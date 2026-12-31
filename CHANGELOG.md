@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- Add opt-in `PAGE_ROUTES`, a paginated Pages table and `reports.page_totals`. Run `migrate` and `collectstatic`. Existing route totals are preserved.
+
 ## 0.8.0 — 2026-12-31
 
 - Estimate human and bot IPs in the dashboard and in `ip_totals(split=True)` when IP grouping is enabled. Run `migrate` and `collectstatic`. IPs with only pre-upgrade data remain in the total without a classification.

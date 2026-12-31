@@ -4,6 +4,7 @@ from datetime import timedelta
 from urllib.parse import urlencode
 
 from django import forms
+from django.core.paginator import Paginator
 from django.utils.translation import gettext_lazy as _
 
 from . import reports
@@ -52,6 +53,7 @@ class ReportFilters(forms.Form):
         data.setdefault("end", today.isoformat())
         super().__init__(data)
         self.today = today
+        self.show_pages = bool(config.page_routes)
         self.show_ips = config.count_unique_ips
         self.country_path = config.dbip_country_path
         metric = data.get("metric")
@@ -199,6 +201,11 @@ def report_data(filters, *, show_addresses=False):
         )
 
     total = sum(counts.values())
+    pages = None
+    if filters.show_pages and total:
+        pages = Paginator(reports.page_totals(**period), 20).get_page(filters.data.get("page"))
+        for row in pages:
+            row["share"] = 100 * row["total"] / total
     groups = []
     if total:
         for field, label in BREAKDOWNS:
@@ -232,6 +239,7 @@ def report_data(filters, *, show_addresses=False):
         "metric_label": metric_label,
         "peak": peak,
         "total": total,
+        "pages": pages,
         "ips": ip_totals,
         "groups": groups,
     }

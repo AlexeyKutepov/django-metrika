@@ -309,3 +309,21 @@ msgstr "Группы определены приблизительно по за
 
 msgid "IPs with only historical data appear in the total without a classification: %(count_ips)s."
 msgstr "IP только со старыми данными входят в общий итог без разделения на группы: %(count_ips)s."
+
+msgid "Pages"
+msgstr "Страницы"
+
+msgid "Views"
+msgstr "Открытия"
+
+msgid "PAGE_ROUTES must be a list of names from ROUTES."
+msgstr "В PAGE_ROUTES укажите список имён из ROUTES."
+
+msgid "Skipped page counter (%s)"
+msgstr "Пропущен счётчик страницы (%s)"
+
+msgid "Share of all filtered views. Only views recorded with page tracking appear here."
+msgstr "Доля от всех открытий с учётом фильтров. В таблицу входят только открытия, для которых собиралась статистика по страницам."
+
+msgid "No page views recorded for these filters."
+msgstr "Нет данных по страницам для выбранных фильтров."

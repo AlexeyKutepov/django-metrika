@@ -421,3 +421,36 @@ class DashboardTests(TestCase):
             self.assertContains(page, "<title>192.0.2.1: 1 · 100.0%")
             self.assertContains(page, "192.0.2.1")
             self.assertNotContains(page, "missing.mmdb")
+
+    def test_page_table(self):
+        from django_metrika.models import DailyPageCount
+
+        bucket = DailyCount.objects.get(route="detail", status=200)
+        DailyPageCount.objects.create(bucket=bucket, path="/ru/blog/example/", digest=b"x", count=2)
+        self.client.force_login(self.viewer)
+        config = dict(
+            settings.DJANGO_METRIKA, PAGE_ROUTES=["catalog:detail"], COUNT_UNIQUE_IPS=True
+        )
+        with self.settings(DJANGO_METRIKA=config), override("ru"):
+            response = self.client.get(self.url, {"route": "detail", "status": "200"})
+            self.assertContains(response, "Страницы")
+            self.assertContains(response, 'href="/ru/blog/example/"')
+            self.assertContains(response, "66,7%")
+            self.assertEqual(response.context["report"]["pages"][0]["unique_ips"], 1)
+
+    def test_page_pagination_keeps_filters_and_denominator(self):
+        from django_metrika.models import DailyPageCount
+
+        bucket = DailyCount.objects.get(route="detail", status=200)
+        bucket.count = 25
+        bucket.save()
+        for i in range(21):
+            DailyPageCount.objects.create(bucket=bucket, path=f"/post/{i:02}/", digest=b"")
+        self.client.force_login(self.viewer)
+        config = dict(settings.DJANGO_METRIKA, PAGE_ROUTES=["catalog:detail"])
+        with self.settings(DJANGO_METRIKA=config):
+            response = self.client.get(self.url, {"route": "detail", "status": "200", "page": "2"})
+            self.assertContains(response, 'href="/post/20/"')
+            self.assertNotContains(response, 'href="/post/19/"')
+            self.assertContains(response, "route=detail&amp;status=200&amp;page=1#metrika-pages")
+            self.assertEqual(response.context["report"]["pages"][0]["share"], 4)

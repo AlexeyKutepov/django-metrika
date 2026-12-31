@@ -4,7 +4,7 @@
 {% block extrastyle %}
   {{ block.super }}
   {% static 'django_metrika/report.css' as report_css %}
-  <link rel="stylesheet" href="{{ report_css }}{% if '?' not in report_css %}?v=0.8.0{% endif %}">
+  <link rel="stylesheet" href="{{ report_css }}{% if '?' not in report_css %}?v=0.9.0{% endif %}">
 {% endblock %}
 
 {% block content %}
@@ -185,6 +185,9 @@
         </div>
         {% endwith %}
       {% endif %}
+    {% endif %}
+    {% if filters.show_pages %}
+      {% include "django_metrika/pages.html" with pages=report.pages %}
     {% endif %}
     <div class="metrika-groups">
       {% for group in report.groups %}

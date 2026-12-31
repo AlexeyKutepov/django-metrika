@@ -17,6 +17,7 @@ TOKEN = r"[a-z0-9!#$%&'*+.^_`|~-]+"
 OPTIONS = {
     "ENABLED",
     "ROUTES",
+    "PAGE_ROUTES",
     "METHODS",
     "STATUSES",
     "CONTENT_TYPES",
@@ -34,6 +35,7 @@ OPTIONS = {
 class Config:
     enabled: bool
     routes: frozenset[str]
+    page_routes: frozenset[str]
     methods: frozenset[str]
     statuses: frozenset[int]
     content_types: frozenset[str]
@@ -127,13 +129,20 @@ def get_config():
             _invalid(_("invalid value in %(name)s.") % {"name": name})
         return frozenset(items)
 
+    routes = values(
+        "ROUTES",
+        [],
+        lambda x: isinstance(x, str) and 0 < len(x) <= ROUTE_LENGTH and x.isprintable(),
+    )
+    pages = options.get("PAGE_ROUTES", [])
+    if not isinstance(pages, (list, tuple)) or not all(
+        isinstance(route, str) and route in routes for route in pages
+    ):
+        _invalid(_("PAGE_ROUTES must be a list of names from ROUTES."))
     return Config(
         enabled=enabled,
-        routes=values(
-            "ROUTES",
-            [],
-            lambda x: isinstance(x, str) and 0 < len(x) <= ROUTE_LENGTH and x.isprintable(),
-        ),
+        routes=routes,
+        page_routes=frozenset(pages),
         methods=values(
             "METHODS",
             ["GET"],

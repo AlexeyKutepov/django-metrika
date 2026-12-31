@@ -6,7 +6,7 @@ from django.db.models import CharField, Count, Max, Q, Sum, Value
 from django.utils.translation import gettext as _
 
 from .audience import Audience
-from .models import DailyCount
+from .models import DailyCount, DailyPageCount
 
 DIMENSIONS = frozenset({"day", "route", "method", "status", "content_type"})
 
@@ -84,4 +84,24 @@ def _ip_ranking(*, start, end, include_addresses=False, **filters):
         )
         .values_list("address", "visits", "audience")
         .order_by("-visits", "ip_counts__digest")
+    )
+
+
+def page_totals(*, start, end, routes=None, methods=None, statuses=None, content_types=None):
+    """Return a sliceable ranking, counting each known digest once per path."""
+    buckets = _counts(
+        start=start,
+        end=end,
+        routes=routes,
+        methods=methods,
+        statuses=statuses,
+        content_types=content_types,
+    )
+    return (
+        DailyPageCount.objects.filter(bucket__in=buckets)
+        .values("path")
+        .annotate(
+            total=Sum("count"), unique_ips=Count("digest", distinct=True, filter=~Q(digest=b""))
+        )
+        .order_by("-total", "path")
     )

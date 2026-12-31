@@ -6,7 +6,7 @@ from django.db.models import F
 from django.db.models.functions import Coalesce, Greatest
 
 from .audience import Audience
-from .models import DailyCount, DailyIPCount
+from .models import DailyCount, DailyIPCount, DailyPageCount
 from .rules import CounterKey
 
 
@@ -33,6 +33,15 @@ def increment_ip(
         create_only={"audience": audience},
         audience=Greatest(Coalesce("audience", 0), audience),
         **values,
+    )
+
+
+def increment_page(key: CounterKey, path: str, digest: bytes):
+    using = router.db_for_write(DailyCount)
+    bucket_id = DailyCount.objects.using(using).values_list("pk", flat=True).get(**asdict(key))
+    _increment(
+        DailyPageCount.objects.using(using),
+        {"bucket_id": bucket_id, "path": path, "digest": digest},
     )
 
 

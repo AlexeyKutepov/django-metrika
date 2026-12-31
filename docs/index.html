@@ -62,8 +62,8 @@
     <section class="guide" id="install">
       <h2>Install</h2>
       <div>
-        <p>Install the wheel from <a href="https://github.com/AlexeyKutepov/django-metrika/releases/tag/v0.8.0">GitHub Release v0.8.0</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
-        <pre><code>python -m pip install https://alexeykutepov.github.io/django-metrika/releases/0.8.0/django_metrika-0.8.0-py3-none-any.whl</code></pre>
+        <p>Install the wheel from <a href="https://alexeykutepov.github.io/django-metrika/releases/0.9.0/SHA256SUMS">the 0.9.0 release (checksums)</a> in your project’s virtual environment. Use Python 3.10+ with Django 5.2 or Python 3.12+ with Django 6.0.</p>
+        <pre><code>python -m pip install https://alexeykutepov.github.io/django-metrika/releases/0.9.0/django_metrika-0.9.0-py3-none-any.whl</code></pre>
         <p>The same middleware works with WSGI and ASGI. Django Admin is optional.</p>
       </div>
     </section>
@@ -79,6 +79,7 @@ DJANGO_METRIKA = {
     "ROUTES": ["catalog:list", "catalog:detail"],
     "POLICY": "all_eligible",
 }</code></pre>
+        <p>To rank individual public pages, add <code>DJANGO_METRIKA["PAGE_ROUTES"] = ["catalog:detail"]</code>. Exclude routes with sensitive path parameters.</p>
         <p>This counts each non-streaming <code>GET</code> that returns <code>200</code> and <code>text/html</code> on those routes. Two visits to one item and one to another add three to <code>catalog:detail</code>. This configuration stores neither item URLs nor IP addresses.</p>
         <p>For consent-based collection, replace <code>all_eligible</code> with the dotted path to a <a href="https://github.com/AlexeyKutepov/django-metrika#what-counts">policy function</a>. Only a literal <code>True</code> permits a write.</p>
         <pre><code>python manage.py check
