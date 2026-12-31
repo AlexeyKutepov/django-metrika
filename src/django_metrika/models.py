@@ -29,6 +29,7 @@ class DailyIPCount(models.Model):
 
     bucket = models.ForeignKey(DailyCount, on_delete=models.CASCADE, related_name="ip_counts")
     digest = models.BinaryField(max_length=32)
+    audience = models.PositiveSmallIntegerField(default=0, editable=False)
     address = models.GenericIPAddressField(null=True, blank=True, editable=False)
     count = models.PositiveBigIntegerField(default=1)
 

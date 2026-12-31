@@ -144,7 +144,7 @@
 .metrika-security summary span { color: var(--body-fg); margin-inline-start: .7rem; }
 .metrika-security strong { color: var(--error-fg); margin-inline-start: .5rem; }
 .metrika-security .metrika-presets { margin-bottom: .4rem; }
-.metrika-rate-table { overflow-x: auto; }
+.metrika-daily-values, .metrika-rate-table { overflow-x: auto; }
 .metrika-rate-table table { min-width: 44rem; }
 .metrika-rate-table th:first-child { position: sticky; inset-inline-start: 0; background: var(--body-bg); }
 .metrika-rate-table tbody th:first-child { white-space: normal; min-width: 8rem; max-width: 13rem; }

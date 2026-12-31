@@ -78,11 +78,19 @@ DJANGO_METRIKA["COUNT_UNIQUE_IPS"] = True
 
 By default the middleware reads `REMOTE_ADDR` and ignores forwarded headers. Behind a reverse proxy, set `IP_RESOLVER` to a dotted path to a synchronous function taking `request` and returning a trusted client address string or `None`. Never trust a client-supplied forwarding header. The resolver runs only after the collection policy allows counting.
 
-The report counts one IP once across the filtered period, even across routes and days. Click **Traffic** or **Unique IPs** to switch the chart. The ranked table shows opens per address with report-local numbers by default. Shared addresses and changing addresses make IP counts different from unique people. Requests without a valid IP contribute to traffic only.
+The report counts one IP once across the filtered period, even across routes and days. Select a metric above the chart to switch daily series. The ranked table shows opens per address with report-local numbers by default. Shared addresses and changing addresses make IP counts different from unique people. Requests without a valid IP contribute to traffic only.
 
 The feature is off by default. It adds database writes and stores counts per daily bucket and keyed HMAC-SHA256 digest. These are linkable pseudonyms. Keep the same Django `SECRET_KEY` across workers: rotation splits counts across keys. Pruning deletes associated IP counts. Use the same database for both models.
 
 **Traffic by IP** shows the six IPs with the most opens and groups the rest under **Other IPs**. Hover over a slice for its address or rank, count and share. Each row shows its share of all opens attributable to IPs across the filtered period. Changing pages does not change the chart.
+
+### People and bots
+
+With IP grouping enabled, the dashboard also estimates **People** and **Bots** by distinct IP. Select either metric for the daily chart. The IP ranking labels each address for the whole filtered period. The daily table applies the rule independently to each day.
+
+A missing User-Agent or a known crawler, headless browser or automation signature indicates a bot. For HTML responses, a client also looks automated if it sends none of the usual language, HTML Accept or Fetch Metadata hints. Other requests count towards People. A browser-like request takes precedence when an IP has both types of traffic. This keeps shared IPs in just one group. Spoofed headers and privacy tools can cause errors. Do not use the estimates for access control.
+
+Only a numeric classification is added to each IP counter. The middleware does not retain headers, set cookies or call external services. After migration, IPs with only older data remain in the total without a classification. Use `ip_totals(start=start, end=end, split=True)` for the extra `human_ips` and `bot_ips` fields. The default response is unchanged.
 
 ### Show IP addresses to superusers
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Estimate human and bot IPs in the dashboard and in `ip_totals(split=True)` when IP grouping is enabled. Run `migrate` and `collectstatic`. IPs with only pre-upgrade data remain in the total without a classification.
+
 ## 0.7.1 — 2026-12-29
 
 - Keep page opens and percentage shares in separate table cells even with a cached or missing stylesheet. Refresh the dashboard CSS URL and run `collectstatic` on deployment. No data migration is needed.

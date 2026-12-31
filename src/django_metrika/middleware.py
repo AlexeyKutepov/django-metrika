@@ -5,6 +5,7 @@ from django.core.exceptions import MiddlewareNotUsed
 from django.utils.decorators import sync_and_async_middleware
 from django.utils.translation import gettext as _
 
+from .audience import classify
 from .conf import get_config
 from .rules import client_address, ip_digest, response_key
 from .security import RequestMonitor
@@ -59,7 +60,12 @@ def TrafficMiddleware(get_response):
                 address = client_address(request, config.ip_resolver)
                 if address is not None:
                     stored = str(address) if config.store_ip_addresses else None
-                    increment_ip(key, ip_digest(address), address=stored)
+                    increment_ip(
+                        key,
+                        ip_digest(address),
+                        address=stored,
+                        audience=classify(request, key.content_type),
+                    )
             except Exception as exc:  # noqa: BLE001 - custom resolvers may raise any exception
                 logger.warning(_("Skipped IP counter (%s)"), type(exc).__name__)
 

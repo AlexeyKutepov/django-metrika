@@ -6,6 +6,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from django_metrika import reports
+from django_metrika.audience import Audience
 from django_metrika.models import DailyCount, DailyIPCount
 
 from .test_collection import PAGES
@@ -31,7 +32,7 @@ class IPTests(TestCase):
         with patch("django_metrika.rules.utc_day", return_value=PERIOD["end"]):
             self.client.get("/items/", REMOTE_ADDR="192.0.2.3")
         self.assertEqual(reports.ip_totals(**PERIOD), {"unique_ips": 2, "attributed": 5})
-        self.assertEqual(list(reports._ip_ranking(**PERIOD)), [3, 2])
+        self.assertEqual([visits for _, visits, _ in reports._ip_ranking(**PERIOD)], [3, 2])
         self.assertEqual(reports.ip_totals(**PERIOD, routes=["catalog:list"])["attributed"], 3)
         self.assertEqual(reports.ip_totals(**PERIOD, statuses=[404])["unique_ips"], 0)
         days = reports.ip_totals(**PERIOD, group_by=("day",))
@@ -40,6 +41,55 @@ class IPTests(TestCase):
         self.assertEqual(DailyIPCount.objects.count(), 5)
         self.assertTrue(all(len(row.digest) == 32 for row in DailyIPCount.objects.all()))
         self.assertFalse(DailyIPCount.objects.filter(address__isnull=False).exists())
+
+    @patch("django_metrika.rules.utc_day", return_value=PERIOD["start"])
+    def test_header_signals(self, clock):
+        browser = {"HTTP_USER_AGENT": "Mozilla/5.0 Chrome/132.0 Safari/537.36"}
+        cases = [
+            ({}, Audience.BOT),
+            (browser, Audience.BOT),
+            (browser | {"HTTP_ACCEPT_LANGUAGE": "ru"}, Audience.HUMAN),
+            (browser | {"HTTP_SEC_FETCH_DEST": "document"}, Audience.HUMAN),
+            (browser | {"HTTP_ACCEPT": "text/html,*/*"}, Audience.HUMAN),
+        ]
+        for agent in ("Googlebot/2.1", "GPTBot", "YandexBot", "python-requests/2.1", "curl/8"):
+            cases.append(({"HTTP_USER_AGENT": agent, "HTTP_ACCEPT": "text/html"}, Audience.BOT))
+        for index, (headers, expected) in enumerate(cases, 1):
+            with self.subTest(headers=headers):
+                response = self.client.get("/items/", REMOTE_ADDR=f"192.0.2.{index}", **headers)
+                self.assertEqual(DailyIPCount.objects.latest("pk").audience, expected)
+                self.assertFalse(response.cookies)
+        totals = reports.ip_totals(**PERIOD, split=True)
+        self.assertEqual(totals["human_ips"], 3)
+        self.assertEqual(totals["bot_ips"], len(cases) - 3)
+
+    @override_settings(DJANGO_METRIKA=IP_SETTINGS | {"CONTENT_TYPES": ["application/json"]})
+    def test_api_does_not_require_browser_navigation_headers(self):
+        self.client.get("/v1/1/", HTTP_USER_AGENT="ExampleMobileApp/1")
+        self.assertEqual(DailyIPCount.objects.get().audience, Audience.HUMAN)
+
+    def test_mixed_ips_follow_filters_and_never_count_twice(self):
+        human = {"HTTP_USER_AGENT": "Mozilla/5.0", "HTTP_ACCEPT_LANGUAGE": "ru"}
+        bot = {"HTTP_USER_AGENT": "bingbot/2.0"}
+        with patch("django_metrika.rules.utc_day", return_value=PERIOD["start"]):
+            self.client.get("/items/", REMOTE_ADDR="192.0.2.1", **bot)
+            for headers in (bot, human, bot):
+                self.client.get("/items/", REMOTE_ADDR="192.0.2.2", **headers)
+            self.client.get("/items/", REMOTE_ADDR="192.0.2.3", **bot)
+            bucket = DailyCount.objects.get()
+            DailyIPCount.objects.create(bucket=bucket, digest=b"l" * 32)
+        with patch("django_metrika.rules.utc_day", return_value=date(2026, 1, 2)):
+            self.client.get("/items/17/", REMOTE_ADDR="192.0.2.1", **human)
+        with self.assertNumQueries(1):
+            totals = reports.ip_totals(**PERIOD, split=True)
+        self.assertEqual(totals, {"unique_ips": 4, "human_ips": 2, "bot_ips": 1, "attributed": 7})
+        daily = reports.ip_totals(**PERIOD, split=True, group_by=("day",))
+        self.assertEqual([(d["human_ips"], d["bot_ips"]) for d in daily], [(1, 2), (1, 0)])
+        self.assertEqual(
+            reports.ip_totals(**PERIOD, split=True, routes=["catalog:list"])["bot_ips"], 2
+        )
+        self.assertEqual(reports.ip_totals(**PERIOD, split=True, statuses=[404])["bot_ips"], 0)
+        self.assertEqual(DailyIPCount.objects.get(count=3).audience, Audience.HUMAN)
 
     def test_address_opt_in_keeps_existing_counts_and_normalizes_both_families(self):
         self.client.get("/items/", REMOTE_ADDR="192.0.2.1")
@@ -78,11 +128,13 @@ class IPTests(TestCase):
     def test_policy_precedes_ip_processing(self):
         with (
             patch("django_metrika.middleware.client_address") as resolver,
+            patch("django_metrika.middleware.classify") as classify,
             self.assertNumQueries(0),
         ):
             self.client.get("/items/")
             self.client.get("/missing/")
             resolver.assert_not_called()
+            classify.assert_not_called()
 
     async def test_async_repeats(self):
         for _ in range(2):

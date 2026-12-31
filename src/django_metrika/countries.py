@@ -62,7 +62,7 @@ def country_page(path, ranking, offset, limit, show_addresses):
     has_regions = False
     try:
         with maxminddb.open_database(str(path)) as reader:
-            for index, (address, visits) in enumerate(ranking.iterator()):
+            for index, (address, visits, audience) in enumerate(ranking.iterator()):
                 total += visits
                 label = address if show_addresses else index + 1
                 if index < len(COLORS):
@@ -78,7 +78,7 @@ def country_page(path, ranking, offset, limit, show_addresses):
                     country = {"code": code, "name": name}
                     if region:
                         country["region"] = region
-                    rows.append((label, visits, country))
+                    rows.append((label, visits, country, audience))
     except (OSError, maxminddb.InvalidDatabaseError):
         return None
     return rows, _chart(counts, names), has_regions, leaders, total

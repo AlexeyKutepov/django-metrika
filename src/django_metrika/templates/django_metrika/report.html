@@ -14,7 +14,7 @@
   {% endif %}
   {% if security %}{% include "django_metrika/security.html" %}{% endif %}
   <form method="get" class="metrika-filter">
-    {% if filters.ip_chart %}<input type="hidden" name="metric" value="ips">{% endif %}
+    {% if filters.ip_chart %}<input type="hidden" name="metric" value="{{ filters.ip_chart }}">{% endif %}
     {{ filters.non_field_errors }}
     {% for field in filters %}
       <div class="metrika-field">
@@ -39,11 +39,13 @@
     {% else %}
       <section aria-labelledby="metrika-daily">
         <div class="metrika-heading">
-          <h2 id="metrika-daily">{% if filters.ip_chart %}{% translate "Daily unique IPs" %}{% else %}{% translate "Daily traffic" %}{% endif %}</h2>
+          <h2 id="metrika-daily">{{ report.heading }}</h2>
           {% if filters.show_ips %}
             <div class="metrika-metrics">
               <a href="{% querystring metric=None %}" {% if not filters.ip_chart %}aria-current="true"{% endif %}>{% translate "Traffic" %}: <strong>{{ report.total }}</strong></a>
-              <a href="{% querystring metric='ips' %}" {% if filters.ip_chart %}aria-current="true"{% endif %}>{% translate "Unique IPs" %}: <strong>{{ report.ips.unique_ips|default:"—" }}</strong></a>
+              <a href="{% querystring metric='ips' %}" {% if filters.ip_chart == 'ips' %}aria-current="true"{% endif %}>{% translate "Unique IPs" %}: <strong>{{ report.ips.unique_ips|default:"—" }}</strong></a>
+              <a href="{% querystring metric='humans' %}" {% if filters.ip_chart == 'humans' %}aria-current="true"{% endif %}>{% translate "People" %}: <strong>{% if report.has_audience %}{{ report.ips.human_ips }}{% else %}—{% endif %}</strong></a>
+              <a href="{% querystring metric='bots' %}" {% if filters.ip_chart == 'bots' %}aria-current="true"{% endif %}>{% translate "Bots" %}: <strong>{% if report.has_audience %}{{ report.ips.bot_ips }}{% else %}—{% endif %}</strong></a>
             </div>
           {% else %}
             <span>{% translate "Period total" %}: <strong>{{ report.total }}</strong></span>
@@ -51,11 +53,17 @@
         </div>
         {% if filters.show_ips %}
           <p class="metrika-note">{% translate "Each IP counts once per selected period, even across days and routes. IPs are not people." %}</p>
+          {% if report.has_audience %}
+            <p class="metrika-note">{% translate "Estimates based on request headers. An IP with both types of traffic counts under People." %}</p>
+          {% endif %}
+          {% if report.ips.legacy %}
+            <p class="metrika-notice">{% blocktranslate with count_ips=report.ips.legacy %}IPs with only historical data appear in the total without a classification: {{ count_ips }}.{% endblocktranslate %}</p>
+          {% endif %}
           {% if report.ips.attributed < report.total %}
             <p class="metrika-notice">{% blocktranslate with attributed=report.ips.attributed total=report.total %}IP data covers {{ attributed }} of {{ total }} requests. Earlier or missing addresses cannot be counted.{% endblocktranslate %}</p>
           {% endif %}
         {% endif %}
-        {% if not filters.ip_chart or report.ips.unique_ips %}
+        {% if report.has_plot %}
         <div class="metrika-plot" aria-hidden="true" dir="ltr">
           <div class="metrika-axis"><span>{{ report.peak }}</span><span>0</span></div>
           <div class="metrika-bars">
@@ -66,7 +74,7 @@
                 </svg>
                 <span hidden class="metrika-tip{% if forloop.counter > forloop.revcounter %} metrika-tip-end{% endif %}">
                   {{ day.date|date:"SHORT_DATE_FORMAT" }}<br>
-                  {% if filters.ip_chart %}{% translate "Unique IPs" %}{% else %}{% translate "Traffic" %}{% endif %}: <strong>{{ day.current|default_if_none:"—" }}</strong>
+                  {{ report.metric_label }}: <strong>{{ day.current|default_if_none:"—" }}</strong>
                 </span>
               </div>
             {% endfor %}
@@ -81,7 +89,7 @@
           </div>
         </div>
         {% endif %}
-        <details>
+        <details class="metrika-daily-values">
           <summary>{% translate "Daily values" %}</summary>
           <table>
             <thead>
@@ -89,6 +97,10 @@
                 <th scope="col">{% translate "Date" %}</th>
                 <th scope="col" class="metrika-number">{% translate "Traffic" %}</th>
                 {% if filters.show_ips %}<th scope="col" class="metrika-number">{% translate "Unique IPs" %}</th>{% endif %}
+                {% if report.has_audience %}
+                  <th scope="col" class="metrika-number">{% translate "People" %}</th>
+                  <th scope="col" class="metrika-number">{% translate "Bots" %}</th>
+                {% endif %}
               </tr>
             </thead>
             <tbody>
@@ -97,6 +109,10 @@
                   <th scope="row">{{ day.date|date:"SHORT_DATE_FORMAT" }}</th>
                   <td class="metrika-number">{{ day.traffic|default_if_none:"—" }}</td>
                   {% if filters.show_ips %}<td class="metrika-number">{{ day.unique_ips|default_if_none:"—" }}</td>{% endif %}
+                  {% if report.has_audience %}
+                    <td class="metrika-number">{{ day.human_ips|default_if_none:"—" }}</td>
+                    <td class="metrika-number">{{ day.bot_ips|default_if_none:"—" }}</td>
+                  {% endif %}
                 </tr>
               {% endfor %}
             </tbody>
@@ -129,6 +145,7 @@
                       <svg width="11" height="11" aria-hidden="true"><circle cx="5.5" cy="5.5" r="5.5" fill="{{ row.color }}"/></svg>
                       <bdi dir="ltr">{{ row.label }}</bdi>
                     </span>
+                    {% if row.audience %}<small>{{ row.audience }}</small>{% endif %}
                   </th>
                   {% if countries %}
                     <td>

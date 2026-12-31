@@ -285,3 +285,27 @@ msgstr "Порог проверки: %(peak)s запросов за секунд
 
 msgid "Refresh"
 msgstr "Обновить"
+
+msgid "People"
+msgstr "Люди"
+
+msgid "Bots"
+msgstr "Боты"
+
+msgid "Person"
+msgstr "Человек"
+
+msgid "Bot"
+msgstr "Бот"
+
+msgid "Daily IPs · People"
+msgstr "Уникальные IP по дням · Люди"
+
+msgid "Daily IPs · Bots"
+msgstr "Уникальные IP по дням · Боты"
+
+msgid "Estimates based on request headers. An IP with both types of traffic counts under People."
+msgstr "Группы определены приблизительно по заголовкам запросов. Если с одного IP заходили и люди, и боты, он учитывается в группе «Люди»."
+
+msgid "IPs with only historical data appear in the total without a classification: %(count_ips)s."
+msgstr "IP только со старыми данными входят в общий итог без разделения на группы: %(count_ips)s."

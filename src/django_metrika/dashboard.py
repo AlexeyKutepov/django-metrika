@@ -7,12 +7,19 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from . import reports
+from .audience import Audience
 from .charts import COLORS, OTHER_COLOR, distribution
 from .countries import country_page
 from .models import DailyCount
 
 DAY = timedelta(days=1)
 IP_PAGE_SIZE = 10
+IP_METRICS = {
+    "ips": ("unique_ips", _("Unique IPs"), _("Daily unique IPs")),
+    "humans": ("human_ips", _("People"), _("Daily IPs · People")),
+    "bots": ("bot_ips", _("Bots"), _("Daily IPs · Bots")),
+}
+AUDIENCE_LABELS = {Audience.HUMAN: _("Person"), Audience.BOT: _("Bot")}
 BREAKDOWNS = (
     ("route", _("Routes")),
     ("status", _("Status codes")),
@@ -47,7 +54,8 @@ class ReportFilters(forms.Form):
         self.today = today
         self.show_ips = config.count_unique_ips
         self.country_path = config.dbip_country_path
-        self.ip_chart = self.show_ips and data.get("metric") == "ips"
+        metric = data.get("metric")
+        self.ip_chart = metric if self.show_ips and metric in IP_METRICS else None
         for field in ("start", "end"):
             self.fields[field].widget.attrs["max"] = today.isoformat()
         for field, _label in BREAKDOWNS:
@@ -70,7 +78,7 @@ class ReportFilters(forms.Form):
     def presets(self):
         filters = {field: self.data[field] for field, _label in BREAKDOWNS if self.data.get(field)}
         if self.ip_chart:
-            filters["metric"] = "ips"
+            filters["metric"] = self.ip_chart
         for label, days in ((_("Today"), 1), (_("Last 7 days"), 7), (_("Last 30 days"), 30)):
             start = self.today - (days - 1) * DAY
             yield label, urlencode(dict(filters, start=start, end=self.today))
@@ -99,13 +107,19 @@ def _ip_page(filters, period, totals, show_addresses):
     else:
         ranking = reports._ip_ranking(**period, include_addresses=show_addresses)
 
-        def pairs(start, limit):
-            visits = ranking[start : start + limit]
-            return list(visits if show_addresses else enumerate(visits, start=start + 1))
-
-        current = pairs(offset, IP_PAGE_SIZE)
-        rows = [(label, count, None) for label, count in current]
-        leaders = pairs(0, len(COLORS)) if offset else current[: len(COLORS)]
+        rows = [
+            (address if show_addresses else rank, visits, None, audience)
+            for rank, (address, visits, audience) in enumerate(
+                ranking[offset : offset + IP_PAGE_SIZE], start=offset + 1
+            )
+        ]
+        if offset:
+            leaders = [
+                (address if show_addresses else rank, visits)
+                for rank, (address, visits, _) in enumerate(ranking[: len(COLORS)], start=1)
+            ]
+        else:
+            leaders = [(label, visits) for label, visits, *_ in rows[: len(COLORS)]]
         # A concurrent write can already be visible in the ranking.
         total = max(totals["attributed"], sum(count for _, count in leaders))
 
@@ -124,10 +138,11 @@ def _ip_page(filters, period, totals, show_addresses):
             "label": display_label(label),
             "visits": visits,
             "country": country,
+            "audience": AUDIENCE_LABELS.get(audience),
             "color": COLORS[index] if index < len(COLORS) else OTHER_COLOR,
             "share": 100 * visits / total,
         }
-        for index, (label, visits, country) in enumerate(rows, start=offset)
+        for index, (label, visits, country, audience) in enumerate(rows, start=offset)
     ]
     return result
 
@@ -143,26 +158,42 @@ def report_data(filters, *, show_addresses=False):
     ip_totals = {}
     daily_ips = {}
     if filters.show_ips and counts:
-        ip_totals = reports.ip_totals(**period)
+        ip_totals = reports.ip_totals(**period, split=True)
         if ip_totals["unique_ips"]:
+            ip_totals["legacy"] = (
+                ip_totals["unique_ips"] - ip_totals["human_ips"] - ip_totals["bot_ips"]
+            )
             daily_ips = {
-                row["day"]: row["unique_ips"]
-                for row in reports.ip_totals(**period, group_by=("day",))
+                row["day"]: row
+                for row in reports.ip_totals(**period, split=True, group_by=("day",))
                 if row["unique_ips"]
             }
             ip_totals["ranking"] = _ip_page(filters, period, ip_totals, show_addresses)
-    plotted = daily_ips if filters.ip_chart else counts
+    has_audience = bool(ip_totals.get("human_ips") or ip_totals.get("bot_ips"))
+    plotted = counts
+    metric_label, heading = _("Traffic"), _("Daily traffic")
+    if filters.ip_chart:
+        field, metric_label, heading = IP_METRICS[filters.ip_chart]
+        plotted = {
+            day: row[field]
+            for day, row in daily_ips.items()
+            if field == "unique_ips" or row["human_ips"] or row["bot_ips"]
+        }
     peak = max(plotted.values(), default=0) or 1
     days = []
     for i in range(length):
         current_day = start + i * DAY
         current = plotted.get(current_day)
+        ips = daily_ips.get(current_day, {})
+        classified = ips.get("human_ips") or ips.get("bot_ips")
         days.append(
             {
                 "date": current_day,
                 "current": current,
                 "traffic": counts.get(current_day),
-                "unique_ips": daily_ips.get(current_day),
+                "unique_ips": ips.get("unique_ips"),
+                "human_ips": ips["human_ips"] if classified else None,
+                "bot_ips": ips["bot_ips"] if classified else None,
                 "height": round(100 * (current or 0) / peak, 3),
             }
         )
@@ -195,6 +226,10 @@ def report_data(filters, *, show_addresses=False):
         "end": end - DAY,
         "partial": end - DAY == filters.today,
         "days": days,
+        "has_audience": has_audience,
+        "has_plot": bool(plotted),
+        "heading": heading,
+        "metric_label": metric_label,
         "peak": peak,
         "total": total,
         "ips": ip_totals,

@@ -11,6 +11,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils.translation import override
 
+from django_metrika.audience import Audience
 from django_metrika.models import DailyCount, DailyIPCount
 from django_metrika.security import RequestMonitor
 
@@ -215,6 +216,33 @@ class DashboardTests(TestCase):
         self.assertContains(response, "Collection is off")
         self.assertEqual(response.context["report"]["total"], 10)
 
+    def test_audience_chart_and_ranking(self):
+        self.client.force_login(self.viewer)
+        for day, digest, audience in [
+            (9, b"a", Audience.BOT),
+            (14, b"a", Audience.HUMAN),
+            (14, b"b", Audience.BOT),
+            (14, b"c", Audience.UNCLASSIFIED),
+        ]:
+            DailyIPCount.objects.create(
+                bucket=DailyCount.objects.get(day=date(2026, 1, day)),
+                digest=digest * 32,
+                audience=audience,
+            )
+        with self.settings(DJANGO_METRIKA={"COUNT_UNIQUE_IPS": True}), override("ru"):
+            page = self.client.get(self.url, {"metric": "bots"})
+            self.assertContains(page, "Уникальные IP по дням · Боты")
+            self.assertContains(page, "Люди: <strong>1</strong>")
+            self.assertContains(page, "Боты: <strong>1</strong>")
+            self.assertContains(page, "без разделения на группы: 1")
+            self.assertContains(page, "<small>Человек</small>")
+            self.assertContains(page, "<small>Бот</small>")
+            self.assertContains(page, 'name="metric" value="bots"')
+            self.assertEqual(page.context["report"]["days"][0]["current"], 1)
+            page = self.client.get(self.url, {"metric": "humans"})
+            self.assertEqual(page.context["report"]["days"][0]["current"], 0)
+            self.assertEqual(page.context["report"]["days"][-2]["current"], 1)
+
     def test_unique_ips_and_ranks_follow_filters_and_hide_address_keys(self):
         self.client.force_login(self.viewer)
         digest = b"x" * 32
@@ -321,6 +349,7 @@ class DashboardTests(TestCase):
             digest=bytes([1]) * 32,
             address="192.0.2.1",
             count=50,
+            audience=Audience.BOT,
         )
         config = {
             "COUNT_UNIQUE_IPS": True,
@@ -336,6 +365,7 @@ class DashboardTests(TestCase):
             self.client.force_login(self.root)
             page = self.client.get(self.url)
             self.assertContains(page, "Уникальные IP по странам")
+            self.assertContains(page, "<small>Бот</small>")
             self.assertContains(page, "flags.svg#DE")
             self.assertContains(page, "Германия")
             self.assertContains(page, "25,0%")

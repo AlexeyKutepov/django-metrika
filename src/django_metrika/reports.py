@@ -2,9 +2,10 @@
 
 from datetime import date
 
-from django.db.models import Count, Max, Sum
+from django.db.models import CharField, Count, Max, Q, Sum, Value
 from django.utils.translation import gettext as _
 
+from .audience import Audience
 from .models import DailyCount
 
 DIMENSIONS = frozenset({"day", "route", "method", "status", "content_type"})
@@ -50,13 +51,20 @@ def totals(
     return _grouped(counts, group_by, total=Sum("count"))
 
 
-def ip_totals(*, start, end, group_by=None, **filters):
+def ip_totals(*, start, end, group_by=None, split=False, **filters):
     """Distinct IPs and attributed requests, over the whole period or per group."""
     counts = _counts(start=start, end=end, **filters)
     metrics = {
         "unique_ips": Count("ip_counts__digest", distinct=True),
         "attributed": Sum("ip_counts__count", default=0),
     }
+    if split:
+        # Count overlapping sets in one snapshot. A mixed IP is human once.
+        classified = Count("ip_counts__digest", distinct=True, filter=Q(ip_counts__audience__gt=0))
+        human = Count(
+            "ip_counts__digest", distinct=True, filter=Q(ip_counts__audience=Audience.HUMAN)
+        )
+        metrics.update(human_ips=human, bot_ips=classified - human)
     if group_by is None:
         return counts.aggregate(**metrics)
     return _grouped(counts, group_by, **metrics)
@@ -64,14 +72,16 @@ def ip_totals(*, start, end, group_by=None, **filters):
 
 def _ip_ranking(*, start, end, include_addresses=False, **filters):
     """Group once per digest before pagination or local country lookup."""
-    ranking = (
+    address = (
+        Max("ip_counts__address") if include_addresses else Value(None, output_field=CharField())
+    )
+    return (
         _counts(start=start, end=end, **filters)
         .filter(ip_counts__isnull=False)
         .values("ip_counts__digest")
-        .annotate(visits=Sum("ip_counts__count"))
+        .annotate(
+            visits=Sum("ip_counts__count"), audience=Max("ip_counts__audience"), address=address
+        )
+        .values_list("address", "visits", "audience")
         .order_by("-visits", "ip_counts__digest")
     )
-    if include_addresses:
-        # A digest can span both older NULL addresses and newly recorded ones.
-        return ranking.annotate(address=Max("ip_counts__address")).values_list("address", "visits")
-    return ranking.values_list("visits", flat=True)
