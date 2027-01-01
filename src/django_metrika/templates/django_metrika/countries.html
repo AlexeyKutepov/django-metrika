@@ -1,6 +1,6 @@
 {% load i18n %}
 <section class="metrika-countries" aria-labelledby="metrika-country-title">
-  <h2 id="metrika-country-title">{% translate "Unique IPs by country" %}</h2>
+  <h2 id="metrika-country-title">{% translate "Unique IPs by country" %}{% if report.audience %} · {{ report.metric_label }}{% endif %}</h2>
   {% translate "Unique IPs" as unit %}
   {% include "django_metrika/donut.html" with chart=countries %}
   {% include "django_metrika/country_table.html" with rows=countries.slices %}

@@ -4,16 +4,16 @@ Measure traffic on named Django routes. View daily traffic, popular routes, HTTP
 
 Tested with Django 5.2 and 6.0 on SQLite and PostgreSQL. Django Admin is optional. No JavaScript tracker, analytics cookies, third-party collector or extra service is required.
 
-[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.9.0](https://alexeykutepov.github.io/django-metrika/releases/0.9.0/SHA256SUMS) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
+[Interactive example and setup](https://alexeykutepov.github.io/django-metrika/) · [Release 0.10.0](https://alexeykutepov.github.io/django-metrika/releases/0.10.0/SHA256SUMS) · [Russian documentation](https://github.com/AlexeyKutepov/django-metrika/blob/main/README.ru.md)
 
-![Django Admin report with synthetic traffic by IP, regions and country shares](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.8.0/docs/dashboard-en.png)
+![Django Admin report with synthetic traffic by IP, regions and country shares](https://raw.githubusercontent.com/AlexeyKutepov/django-metrika/v0.10.0/docs/dashboard-en.png)
 
 ## Install
 
 Install the release wheel from the project’s GitHub Pages site. Use Python 3.10+ for Django 5.2 or Python 3.12+ for Django 6.0.
 
 ```sh
-python -m pip install https://alexeykutepov.github.io/django-metrika/releases/0.9.0/django_metrika-0.9.0-py3-none-any.whl
+python -m pip install https://alexeykutepov.github.io/django-metrika/releases/0.10.0/django_metrika-0.10.0-py3-none-any.whl
 ```
 
 In the consuming project's `settings.py`, choose the named routes and a collection policy:
@@ -70,7 +70,7 @@ Only a literal `True` allows collection. The package stores daily totals keyed b
 
 ## Pages
 
-After running `migrate` and `collectstatic`, set `DJANGO_METRIKA["PAGE_ROUTES"] = ["catalog:detail"]` for public routes already listed in `ROUTES`. Never include private data, reset tokens or unbounded user input in tracked paths. Each distinct path and IP increases storage. The dashboard links to paths ranked by views, with distinct IPs when enabled and a share of all filtered views, including older views without paths. Language prefixes stay distinct. The path limit is 512 URL-encoded characters. Daily cleanup also removes page counters.
+After running `migrate` and `collectstatic`, set `DJANGO_METRIKA["PAGE_ROUTES"] = ["catalog:detail"]` for public routes already listed in `ROUTES`. Never include private data, reset tokens or unbounded user input in tracked paths. Each distinct path and IP increases storage. In Traffic mode the dashboard links to paths ranked by views, with distinct IPs when enabled and a share of all filtered views, including older views without paths. Language prefixes stay distinct. The path limit is 512 URL-encoded characters. Daily cleanup also removes page counters.
 
 Use `reports.page_totals(start=start, end=end)[:20]` for the top 20 rows with `path`, `total` and `unique_ips` (zero if no known IPs). Dates and filters follow `reports.totals`.
 
@@ -84,7 +84,7 @@ DJANGO_METRIKA["COUNT_UNIQUE_IPS"] = True
 
 By default the middleware reads `REMOTE_ADDR` and ignores forwarded headers. Behind a reverse proxy, set `IP_RESOLVER` to a dotted path to a synchronous function taking `request` and returning a trusted client address string or `None`. Never trust a client-supplied forwarding header. The resolver runs only after the collection policy allows counting.
 
-The report counts one IP once across the filtered period, even across routes and days. Select a metric above the chart to switch daily series. The ranked table shows opens per address with report-local numbers by default. Shared addresses and changing addresses make IP counts different from unique people. Requests without a valid IP contribute to traffic only.
+The report counts one IP once across the filtered period, even across routes and days. Choose **Metric** in the filter form and click **Apply** to update the whole report. The ranked table shows opens per address with report-local numbers by default. Shared addresses and changing addresses make IP counts different from unique people. Requests without a valid IP contribute to traffic only.
 
 The feature is off by default. It adds database writes and stores counts per daily bucket and keyed HMAC-SHA256 digest. These are linkable pseudonyms. Keep the same Django `SECRET_KEY` across workers: rotation splits counts across keys. Pruning deletes associated IP counts. Use the same database for both models.
 
@@ -92,7 +92,9 @@ The feature is off by default. It adds database writes and stores counts per dai
 
 ### People and bots
 
-With IP grouping enabled, the dashboard also estimates **People** and **Bots** by distinct IP. Select either metric for the daily chart. The IP ranking labels each address for the whole filtered period. The daily table applies the rule independently to each day.
+With IP grouping enabled, the dashboard also estimates **People** and **Bots** by distinct IP. **Traffic** counts all eligible requests. **Unique IPs**, **People** and **Bots** count distinct addresses in the daily series, Pages and route, method, status and content type tables. Each share uses the distinct IP total for the whole selection. An IP may visit several pages, so percentages can add up to more than 100%.
+
+The report classifies addresses once across the filtered period. Every section uses that same set, including country counts and the ranking of opens by IP. Changing the filters can change the classification. The separate five-minute monitor is available in Traffic mode only.
 
 A missing User-Agent or a known crawler, headless browser or automation signature indicates a bot. For HTML responses, a client also looks automated if it sends none of the usual language, HTML Accept or Fetch Metadata hints. Other requests count towards People. A browser-like request takes precedence when an IP has both types of traffic. This keeps shared IPs in just one group. Spoofed headers and privacy tools can cause errors. Do not use the estimates for access control.
 

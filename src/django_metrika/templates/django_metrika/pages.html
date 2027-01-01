@@ -6,15 +6,15 @@
       <table>
         <thead><tr>
           <th scope="col">URL</th>
-          <th scope="col" class="metrika-number">{% translate "Views" %}</th>
-          {% if filters.show_ips %}<th scope="col" class="metrika-number">{% translate "Unique IPs" %}</th>{% endif %}
+          {% if not report.by_ip %}<th scope="col" class="metrika-number">{% translate "Views" %}</th>{% endif %}
+          {% if filters.show_ips %}<th scope="col" class="metrika-number">{% if report.by_ip %}{{ report.metric_label }}{% else %}{% translate "Unique IPs" %}{% endif %}</th>{% endif %}
           <th scope="col" class="metrika-number">{% translate "Share" %}</th>
         </tr></thead>
         <tbody>
           {% for row in pages %}
             <tr>
               <th scope="row"><a href="{{ row.path }}" target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{{ row.path }}</bdi></a></th>
-              <td class="metrika-number">{{ row.total }}</td>
+              {% if not report.by_ip %}<td class="metrika-number">{{ row.total }}</td>{% endif %}
               {% if filters.show_ips %}<td class="metrika-number">{{ row.unique_ips|default:"—" }}</td>{% endif %}
               <td class="metrika-number">{% include "django_metrika/share.html" with share=row.share %}</td>
             </tr>
@@ -29,7 +29,7 @@
         {% if pages.has_next %}<a href="{% querystring page=pages.next_page_number %}#metrika-pages">{% translate "Next" %}</a>{% endif %}
       </div>
     {% endif %}
-    <p class="metrika-note">{% translate "Share of all filtered views. Only views recorded with page tracking appear here." %}</p>
+    <p class="metrika-note">{% if report.by_ip %}{% translate "Share of selected IPs that opened each tracked page." %}{% else %}{% translate "Share of all filtered views. Only views recorded with page tracking appear here." %}{% endif %}</p>
   {% else %}
     <p class="metrika-note">{% translate "No page views recorded for these filters." %}</p>
   {% endif %}

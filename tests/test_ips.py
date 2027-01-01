@@ -32,7 +32,8 @@ class IPTests(TestCase):
         with patch("django_metrika.rules.utc_day", return_value=PERIOD["end"]):
             self.client.get("/items/", REMOTE_ADDR="192.0.2.3")
         self.assertEqual(reports.ip_totals(**PERIOD), {"unique_ips": 2, "attributed": 5})
-        self.assertEqual([visits for _, visits, _ in reports._ip_ranking(**PERIOD)], [3, 2])
+        scope = reports._ip_scope(reports._counts(**PERIOD), None)
+        self.assertEqual([visits for _, visits, _ in reports._ip_ranking(scope)], [3, 2])
         self.assertEqual(reports.ip_totals(**PERIOD, routes=["catalog:list"])["attributed"], 3)
         self.assertEqual(reports.ip_totals(**PERIOD, statuses=[404])["unique_ips"], 0)
         days = reports.ip_totals(**PERIOD, group_by=("day",))

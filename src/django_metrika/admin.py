@@ -47,7 +47,12 @@ class DailyCountAdmin(admin.ModelAdmin):
         show_addresses = config.store_ip_addresses and request.user.is_superuser
         filters = ReportFilters(request.GET, utc_day(), config)
         security = None
-        if show_addresses and config.enabled and config.security_db:
+        if (
+            show_addresses
+            and config.enabled
+            and config.security_db
+            and request.GET.get("metric", "traffic") == "traffic"
+        ):
             security = snapshot(config.security_db, request.GET.get("rate_page", 1))
         request.current_app = self.admin_site.name
         context = {

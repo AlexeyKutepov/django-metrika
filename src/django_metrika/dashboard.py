@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 
 from django import forms
 from django.core.paginator import Paginator
+from django.db.models import Count, Sum
 from django.utils.translation import gettext_lazy as _
 
 from . import reports
@@ -15,10 +16,11 @@ from .models import DailyCount
 
 DAY = timedelta(days=1)
 IP_PAGE_SIZE = 10
-IP_METRICS = {
-    "ips": ("unique_ips", _("Unique IPs"), _("Daily unique IPs")),
-    "humans": ("human_ips", _("People"), _("Daily IPs · People")),
-    "bots": ("bot_ips", _("Bots"), _("Daily IPs · Bots")),
+METRICS = {
+    "traffic": (None, _("Traffic"), _("Daily traffic")),
+    "ips": (None, _("Unique IPs"), _("Daily unique IPs")),
+    "humans": (Audience.HUMAN, _("People"), _("Daily IPs · People")),
+    "bots": (Audience.BOT, _("Bots"), _("Daily IPs · Bots")),
 }
 AUDIENCE_LABELS = {Audience.HUMAN: _("Person"), Audience.BOT: _("Bot")}
 BREAKDOWNS = (
@@ -56,8 +58,11 @@ class ReportFilters(forms.Form):
         self.show_pages = bool(config.page_routes)
         self.show_ips = config.count_unique_ips
         self.country_path = config.dbip_country_path
-        metric = data.get("metric")
-        self.ip_chart = metric if self.show_ips and metric in IP_METRICS else None
+        if self.show_ips:
+            data.setdefault("metric", "traffic")
+            self.fields["metric"] = forms.ChoiceField(
+                label=_("Metric"), choices=[(key, label) for key, (_, label, _) in METRICS.items()]
+            )
         for field in ("start", "end"):
             self.fields[field].widget.attrs["max"] = today.isoformat()
         for field, _label in BREAKDOWNS:
@@ -79,14 +84,14 @@ class ReportFilters(forms.Form):
 
     def presets(self):
         filters = {field: self.data[field] for field, _label in BREAKDOWNS if self.data.get(field)}
-        if self.ip_chart:
-            filters["metric"] = self.ip_chart
+        if self.show_ips and self.data.get("metric") in METRICS:
+            filters["metric"] = self.data["metric"]
         for label, days in ((_("Today"), 1), (_("Last 7 days"), 7), (_("Last 30 days"), 30)):
             start = self.today - (days - 1) * DAY
             yield label, urlencode(dict(filters, start=start, end=self.today))
 
 
-def _ip_page(filters, period, totals, show_addresses):
+def _ip_page(filters, scope, totals, show_addresses):
     try:
         page = int(filters.data.get("ip_page", 1))
     except ValueError:
@@ -101,13 +106,13 @@ def _ip_page(filters, period, totals, show_addresses):
     }
     geo = None
     if filters.country_path:
-        ranking = reports._ip_ranking(**period, include_addresses=True)
+        ranking = reports._ip_ranking(scope, include_addresses=True)
         geo = country_page(filters.country_path, ranking, offset, IP_PAGE_SIZE, show_addresses)
         result["countries_unavailable"] = geo is None
     if geo is not None:
         rows, result["countries"], result["has_regions"], leaders, total = geo
     else:
-        ranking = reports._ip_ranking(**period, include_addresses=show_addresses)
+        ranking = reports._ip_ranking(scope, include_addresses=show_addresses)
 
         rows = [
             (address if show_addresses else rank, visits, None, audience)
@@ -155,64 +160,54 @@ def report_data(filters, *, show_addresses=False):
     start, end = data["start"], data["end"] + DAY
     length = (end - start).days
     selected = {name: [data[field]] for field, name in FILTER_NAMES.items() if data[field]}
-    period = {"start": start, "end": end, **selected}
-    counts = {row["day"]: row["total"] for row in reports.totals(**period)}
+    buckets = reports._counts(start=start, end=end, **selected)
+    metric = data.get("metric", "traffic")
+    audience, metric_label, heading = METRICS[metric]
+    by_ip = metric != "traffic"
     ip_totals = {}
-    daily_ips = {}
-    if filters.show_ips and counts:
-        ip_totals = reports.ip_totals(**period, split=True)
-        if ip_totals["unique_ips"]:
+    scope = None
+    if filters.show_ips:
+        scope = reports._ip_scope(buckets, audience)
+        ip_totals = reports._ip_totals(scope, split=audience is None)
+        if audience is None:
             ip_totals["legacy"] = (
                 ip_totals["unique_ips"] - ip_totals["human_ips"] - ip_totals["bot_ips"]
             )
-            daily_ips = {
-                row["day"]: row
-                for row in reports.ip_totals(**period, split=True, group_by=("day",))
-                if row["unique_ips"]
-            }
-            ip_totals["ranking"] = _ip_page(filters, period, ip_totals, show_addresses)
-    has_audience = bool(ip_totals.get("human_ips") or ip_totals.get("bot_ips"))
-    plotted = counts
-    metric_label, heading = _("Traffic"), _("Daily traffic")
-    if filters.ip_chart:
-        field, metric_label, heading = IP_METRICS[filters.ip_chart]
-        plotted = {
-            day: row[field]
-            for day, row in daily_ips.items()
-            if field == "unique_ips" or row["human_ips"] or row["bot_ips"]
-        }
+        if ip_totals["unique_ips"]:
+            ip_totals["ranking"] = _ip_page(filters, scope, ip_totals, show_addresses)
+
+    source = scope if by_ip else buckets
+    measure = Count("ip_counts__digest", distinct=True) if by_ip else Sum("count")
+    plotted = {
+        row["day"]: row["total"] for row in reports._grouped(source, ("day",), total=measure)
+    }
+    total = ip_totals["unique_ips"] if by_ip else sum(plotted.values())
     peak = max(plotted.values(), default=0) or 1
     days = []
     for i in range(length):
         current_day = start + i * DAY
         current = plotted.get(current_day)
-        ips = daily_ips.get(current_day, {})
-        classified = ips.get("human_ips") or ips.get("bot_ips")
         days.append(
             {
                 "date": current_day,
                 "current": current,
-                "traffic": counts.get(current_day),
-                "unique_ips": ips.get("unique_ips"),
-                "human_ips": ips["human_ips"] if classified else None,
-                "bot_ips": ips["bot_ips"] if classified else None,
                 "height": round(100 * (current or 0) / peak, 3),
             }
         )
 
-    total = sum(counts.values())
     pages = None
     if filters.show_pages and total:
-        pages = Paginator(reports.page_totals(**period), 20).get_page(filters.data.get("page"))
+        ranking = reports._page_ranking(buckets, scope if by_ip else None)
+        pages = Paginator(ranking, 20).get_page(filters.data.get("page"))
         for row in pages:
-            row["share"] = 100 * row["total"] / total
+            row["share"] = 100 * row["unique_ips" if by_ip else "total"] / total
     groups = []
     if total:
         for field, label in BREAKDOWNS:
-            rows = reports.totals(**period, group_by=(field,))
+            rows = reports._grouped(source, (field,), total=measure)
             rows.sort(key=lambda row: -row["total"])
-            # Today's counters may advance between the chart and this query.
-            subtotal = sum(row["total"] for row in rows)
+            # A digest can belong to multiple rows. Never add their distinct counts.
+            subtotal = total if by_ip else sum(row["total"] for row in rows)
             groups.append(
                 {
                     "field": field,
@@ -233,7 +228,8 @@ def report_data(filters, *, show_addresses=False):
         "end": end - DAY,
         "partial": end - DAY == filters.today,
         "days": days,
-        "has_audience": has_audience,
+        "by_ip": by_ip,
+        "audience": audience,
         "has_plot": bool(plotted),
         "heading": heading,
         "metric_label": metric_label,

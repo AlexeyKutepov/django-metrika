@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-metrika"
-version = "0.9.0"
+version = "0.10.0"
 description = "Server-side traffic statistics with a Django Admin dashboard and Python reporting API"
 readme = "README.md"
 keywords = ["django", "analytics", "traffic", "statistics", "middleware"]

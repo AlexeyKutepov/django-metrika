@@ -232,16 +232,82 @@ class DashboardTests(TestCase):
         with self.settings(DJANGO_METRIKA={"COUNT_UNIQUE_IPS": True}), override("ru"):
             page = self.client.get(self.url, {"metric": "bots"})
             self.assertContains(page, "Уникальные IP по дням · Боты")
+            self.assertContains(page, '<select name="metric"')
+            self.assertContains(page, '<option value="bots" selected>')
+            self.assertNotContains(page, "metrika-metrics")
+            self.assertContains(page, "сумма долей может превышать 100%.")
+            self.assertNotContains(page, "<small>Человек</small>")
+            self.assertContains(page, "<small>Бот</small>")
+            self.assertTrue(all("metric=bots" in q for _, q in page.context["filters"].presets()))
+            report = page.context["report"]
+            self.assertEqual(report["total"], 1)
+            self.assertIsNone(report["days"][0]["current"])
+            self.assertEqual(report["days"][-2]["current"], 1)
+            self.assertEqual(report["ips"]["ranking"]["chart"]["total"], 1)
+            for group in report["groups"]:
+                self.assertEqual(len(group["rows"]), 1)
+                self.assertEqual(group["rows"][0]["count"], 1)
+                self.assertEqual(group["rows"][0]["share"], 100)
+            page = self.client.get(self.url, {"metric": "humans"})
+            report = page.context["report"]
+            self.assertNotContains(page, "<small>Бот</small>")
+            self.assertEqual(report["total"], 1)
+            self.assertEqual(report["ips"]["ranking"]["chart"]["total"], 2)
+            self.assertEqual(report["days"][0]["current"], 1)
+            self.assertEqual(report["days"][-2]["current"], 1)
+            self.assertEqual([r["share"] for r in report["groups"][0]["rows"]], [100, 100])
+            page = self.client.get(self.url, {"metric": "bots", "route": "list"})
+            self.assertEqual(page.context["report"]["total"], 1)
+            page = self.client.get(self.url, {"metric": "humans", "route": "list"})
+            self.assertEqual(page.context["report"]["total"], 0)
+            self.assertNotContains(page, 'id="metrika-ips"')
+            page = self.client.get(self.url)
             self.assertContains(page, "Люди: <strong>1</strong>")
             self.assertContains(page, "Боты: <strong>1</strong>")
             self.assertContains(page, "без разделения на группы: 1")
-            self.assertContains(page, "<small>Человек</small>")
-            self.assertContains(page, "<small>Бот</small>")
-            self.assertContains(page, 'name="metric" value="bots"')
-            self.assertEqual(page.context["report"]["days"][0]["current"], 1)
-            page = self.client.get(self.url, {"metric": "humans"})
-            self.assertEqual(page.context["report"]["days"][0]["current"], 0)
-            self.assertEqual(page.context["report"]["days"][-2]["current"], 1)
+
+    def test_page_metric_filters_before_sorting_counting_and_pagination(self):
+        from django_metrika.models import DailyPageCount
+
+        bucket = DailyCount.objects.get(route="detail", status=200)
+        for i in range(13):
+            digest = bytes([i]) * 32
+            DailyIPCount.objects.create(
+                bucket=bucket, digest=digest, audience=Audience.HUMAN if i < 2 else Audience.BOT
+            )
+            DailyPageCount.objects.create(
+                bucket=bucket, digest=digest, path="/blog/" if i < 2 else f"/bot/{i}/"
+            )
+        DailyPageCount.objects.create(bucket=bucket, digest=bytes(32), path="/home/", count=9)
+        DailyPageCount.objects.create(bucket=bucket, digest=b"", path="/unknown/", count=20)
+        self.client.force_login(self.viewer)
+        config = dict(
+            settings.DJANGO_METRIKA, PAGE_ROUTES=["catalog:detail"], COUNT_UNIQUE_IPS=True
+        )
+        with self.settings(DJANGO_METRIKA=config):
+            page = self.client.get(self.url, {"metric": "humans", "ip_page": 2})
+            self.assertNotContains(page, "/bot/")
+            self.assertNotContains(page, "/unknown/")
+            report = page.context["report"]
+            self.assertEqual(report["total"], 2)
+            self.assertEqual(
+                [(r["path"], r["share"]) for r in report["pages"]],
+                [("/blog/", 100), ("/home/", 50)],
+            )
+            self.assertIsNone(report["ips"]["ranking"]["previous"])
+            page = self.client.get(self.url, {"metric": "bots"})
+            self.assertNotContains(page, "/blog/")
+            self.assertContains(page, "metric=bots&amp;ip_page=2#metrika-ips")
+            self.assertEqual(page.context["report"]["total"], 11)
+            page = self.client.get(self.url, {"metric": "ips"})
+            self.assertEqual(page.context["report"]["pages"][0]["path"], "/blog/")
+            self.assertNotContains(page, "/unknown/")
+            page = self.client.get(self.url, {"metric": "invalid"})
+            self.assertIn("metric", page.context["filters"].errors)
+        with self.settings(DJANGO_METRIKA={}):
+            page = self.client.get(self.url, {"metric": "bots"})
+            self.assertNotContains(page, 'name="metric"')
+            self.assertEqual(page.context["report"]["total"], 15)
 
     def test_unique_ips_and_ranks_follow_filters_and_hide_address_keys(self):
         self.client.force_login(self.viewer)
@@ -258,11 +324,14 @@ class DashboardTests(TestCase):
             page = self.client.get(self.url, period)
             self.assertContains(page, "Уникальные IP по дням")
             self.assertContains(page, "IP №1<")
-            self.assertContains(page, "Открытий с данными об IP: 16 из 20")
+            self.assertContains(
+                self.client.get(self.url, {**period, "metric": "traffic"}),
+                "Открытий с данными об IP: 16 из 20",
+            )
             self.assertNotContains(page, digest.decode())
             self.assertNotContains(page, digest.hex())
             report = page.context["report"]
-            self.assertEqual(report["total"], 20)
+            self.assertEqual(report["total"], 11)
             self.assertEqual(report["ips"]["unique_ips"], 11)
             ranking = report["ips"]["ranking"]
             top = ranking["rows"][0]
@@ -278,8 +347,7 @@ class DashboardTests(TestCase):
             self.assertAlmostEqual(sum(row["share"] for row in chart["slices"]), 100)
             self.assertNotContains(page, "Регион")
             self.assertEqual(report["days"][0]["current"], 11)
-            self.assertEqual(report["days"][0]["traffic"], 12)
-            self.assertIsNone(report["days"][2]["unique_ips"])
+            self.assertIsNone(report["days"][2]["current"])
             second = self.client.get(self.url, {**period, "ip_page": 2})
             self.assertContains(second, "IP №11")
             self.assertNotContains(second, "IP №1<")
@@ -387,6 +455,12 @@ class DashboardTests(TestCase):
             self.assertEqual(geo["slices"][-1]["name"], "Не определена")
             self.assertEqual(sum(r["count"] for r in geo["rest"]), 3)
             self.assertAlmostEqual(sum(r["share"] for r in geo["slices"]), 100)
+            bots = self.client.get(self.url, {"metric": "bots"})
+            group = bots.context["report"]["ips"]["ranking"]
+            self.assertEqual(group["chart"]["total"], 51)
+            self.assertEqual(group["countries"]["total"], 1)
+            self.assertEqual(len(group["rows"]), 1)
+            self.assertNotContains(bots, "Lazio")
             next_page = self.client.get(self.url, {"ip_page": 2})
             self.assertEqual(
                 next_page.context["report"]["ips"]["ranking"]["chart"], ranking["chart"]

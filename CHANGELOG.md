@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- Move Traffic, Unique IPs, People and Bots to a report-wide Metric filter. Apply the same filtered IP set to daily counts, pages, rankings, countries and all breakdowns. Run `collectstatic`. No schema change from 0.9.0.
+
 ## 0.9.0
 
 - Add opt-in `PAGE_ROUTES`, a paginated Pages table and `reports.page_totals`. Run `migrate` and `collectstatic`. Existing route totals are preserved.

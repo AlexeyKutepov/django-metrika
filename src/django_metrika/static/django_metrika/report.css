@@ -48,18 +48,7 @@
 .metrika h2 { font-weight: 600; font-size: 1.125rem; color: var(--body-loud-color); margin: 0 0 .75rem; }
 .metrika-heading { justify-content: space-between; margin-bottom: .75rem; }
 .metrika-heading h2 { margin: 0; }
-.metrika-metrics { display: flex; flex-wrap: wrap; gap: .5rem; }
-.metrika-metrics a {
-    padding: .6rem .8rem;
-    background: var(--darkened-bg);
-    text-underline-offset: .2em;
-    text-decoration: underline;
-}
-.metrika-metrics [aria-current] {
-    color: var(--button-fg);
-    background: var(--button-bg);
-    text-decoration: none;
-}
+.metrika-summary { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; }
 .metrika #metrika-ips { scroll-margin-top: 1rem; container-type: inline-size; max-width: 36rem; }
 .metrika-geo {
     display: grid;
@@ -164,13 +153,14 @@
 .metrika-groups td svg { width: calc(100% - 4.5rem); margin-inline-end: .5rem; vertical-align: middle; }
 .metrika .metrika-config { margin-top: 2rem; padding-block: 1rem; border-top: 1px solid var(--border-color); }
 .metrika-config dd { margin: .25rem 0 .75rem; overflow-wrap: anywhere; }
+.metrika-with-metric { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1400px) {
     .metrika-filter { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .metrika-field:nth-of-type(3) { grid-column: span 2; }
+    .metrika-filter:not(.metrika-with-metric) .metrika-field:nth-of-type(3) { grid-column: span 2; }
 }
 @media (max-width: 860px) {
     .metrika-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: .75rem; }
-    .metrika-field:nth-of-type(3), .metrika-field:nth-of-type(6), .metrika-filter .button { grid-column: 1 / -1; }
+    .metrika-field:nth-of-type(3), .metrika-field:nth-of-type(6), .metrika-field:nth-of-type(7), .metrika-filter .button { grid-column: 1 / -1; }
     .metrika-presets span { margin-inline-start: 0; }
     .metrika-field :is(input, select), .metrika-filter .button { height: 2.75rem; }
     .metrika-dates { font-size: .72rem; }

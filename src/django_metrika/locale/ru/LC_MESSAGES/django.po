@@ -327,3 +327,12 @@ msgstr "Доля от всех открытий с учётом фильтров
 
 msgid "No page views recorded for these filters."
 msgstr "Нет данных по страницам для выбранных фильтров."
+
+msgid "Metric"
+msgstr "Показатель"
+
+msgid "Each IP counts once for the period. An IP may appear in several rows, so shares can add up to more than 100%%."
+msgstr "За период каждый IP учитывается один раз. Один адрес может встречаться в нескольких строках, поэтому сумма долей может превышать 100%%."
+
+msgid "Share of selected IPs that opened each tracked page."
+msgstr "Доля адресов из выбранной группы, с которых открывали страницу."

@@ -53,7 +53,10 @@ def totals(
 
 def ip_totals(*, start, end, group_by=None, split=False, **filters):
     """Distinct IPs and attributed requests, over the whole period or per group."""
-    counts = _counts(start=start, end=end, **filters)
+    return _ip_totals(_counts(start=start, end=end, **filters), group_by, split)
+
+
+def _ip_totals(counts, group_by=None, split=False):
     metrics = {
         "unique_ips": Count("ip_counts__digest", distinct=True),
         "attributed": Sum("ip_counts__count", default=0),
@@ -70,15 +73,28 @@ def ip_totals(*, start, end, group_by=None, split=False, **filters):
     return _grouped(counts, group_by, **metrics)
 
 
-def _ip_ranking(*, start, end, include_addresses=False, **filters):
+def _ip_scope(buckets, audience):
+    """Select whole IPs before grouping by day, route or any other dimension."""
+    counts = buckets.filter(ip_counts__isnull=False)
+    if audience is None:
+        return counts
+    digests = (
+        counts.values("ip_counts__digest")
+        .annotate(kind=Max("ip_counts__audience"))
+        .filter(kind=audience)
+        .values("ip_counts__digest")
+    )
+    # Start with buckets to avoid a second reverse join multiplying visits.
+    return buckets.filter(ip_counts__digest__in=digests)
+
+
+def _ip_ranking(counts, *, include_addresses=False):
     """Group once per digest before pagination or local country lookup."""
     address = (
         Max("ip_counts__address") if include_addresses else Value(None, output_field=CharField())
     )
     return (
-        _counts(start=start, end=end, **filters)
-        .filter(ip_counts__isnull=False)
-        .values("ip_counts__digest")
+        counts.values("ip_counts__digest")
         .annotate(
             visits=Sum("ip_counts__count"), audience=Max("ip_counts__audience"), address=address
         )
@@ -97,11 +113,17 @@ def page_totals(*, start, end, routes=None, methods=None, statuses=None, content
         statuses=statuses,
         content_types=content_types,
     )
+    return _page_ranking(buckets)
+
+
+def _page_ranking(buckets, ip_scope=None):
+    pages = DailyPageCount.objects.filter(bucket__in=buckets)
+    if ip_scope is not None:
+        pages = pages.filter(digest__in=ip_scope.values("ip_counts__digest"))
     return (
-        DailyPageCount.objects.filter(bucket__in=buckets)
-        .values("path")
+        pages.values("path")
         .annotate(
             total=Sum("count"), unique_ips=Count("digest", distinct=True, filter=~Q(digest=b""))
         )
-        .order_by("-total", "path")
+        .order_by("-unique_ips" if ip_scope is not None else "-total", "path")
     )
